@@ -1,11 +1,11 @@
 /* =========================================================================
- * SecureDigitalWallet - CS426 Assignment 3
+ * SecureDigitalWallet
  * CUDA C reference implementation of the preprocessing kernels.
  *
  * The application runs these kernels through numba.cuda (see preprocess.py),
  * which compiles the identical arithmetic to PTX via NVVM. This file is the
- * hand-written CUDA C equivalent, provided because the assignment asks for
- * CUDA C/C++ *or* Numba CUDA and because it makes the launch configuration,
+ * hand-written CUDA C equivalent, provided so that CUDA C and Numba CUDA
+ * are both available and because it makes the launch configuration,
  * the explicit cudaMemcpy transfers and the synchronisation points concrete.
  *
  * Build and run the self-test (requires nvcc + an NVIDIA GPU):

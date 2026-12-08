@@ -25,7 +25,7 @@ def test_sha256_file_matches_bytes(tmp_path):
 
 @pytest.mark.parametrize("dist,expected", [(0, 100.0), (16, 75.0), (26, 59.375),
                                            (25, 60.9375), (32, 50.0), (64, 0.0)])
-def test_similarity_formula_matches_assignment(dist, expected):
+def test_similarity_formula_matches_specification(dist, expected):
     """similarity = 100 * (1 - Hamming / 64)."""
     a = 0
     b = (1 << dist) - 1            # exactly `dist` bits set

@@ -1,4 +1,4 @@
-"""Custom CUDA preprocessing kernels (assignment section 5).
+"""Custom CUDA preprocessing kernels.
 
 Four kernels are implemented with ``numba.cuda``, which compiles Python to PTX
 through NVVM and launches it on the device - the same kernel source also
@@ -114,7 +114,7 @@ def cuda_available() -> bool:
 
 
 def device_report() -> dict[str, Any]:
-    """Describe the GPU, for the 'GPU device evidence' the assignment wants."""
+    """Describe the GPU, as GPU device evidence."""
     if _SIM:
         return {
             "available": True,

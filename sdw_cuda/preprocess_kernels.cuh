@@ -1,5 +1,5 @@
 /* =========================================================================
- * SecureDigitalWallet - CS426 Assignment 3
+ * SecureDigitalWallet
  * Device-only CUDA C kernels, split out so they can be compiled on their own.
  *
  * Kept free of host code and of <cuda_runtime.h> so that NVRTC can compile

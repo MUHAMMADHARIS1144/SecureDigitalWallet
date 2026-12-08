@@ -1,4 +1,4 @@
-"""Hash-linked audit log (assignment section 3).
+"""Hash-linked audit log.
 
 Every audit record stores the *previous* record's hash alongside its *own*
 hash, forming a chain:
@@ -11,8 +11,8 @@ that row's recomputed hash, which no longer matches the stored value *and* no
 longer matches the ``prev_hash`` of the following row. Verification therefore
 reports both the tampered record and the exact break point.
 
-This is a hash chain, not a distributed ledger. The assignment explicitly
-states a full blockchain network is optional. Private images are never placed
+This is a hash chain, not a distributed ledger. A full blockchain network is
+not required for tamper evidence here. Private images are never placed
 in the chain - only their hashes and metadata.
 """
 from __future__ import annotations
@@ -267,7 +267,7 @@ def tamper_record_for_demo(conn: sqlite3.Connection, record_id: int,
                            replacement: str = "TAMPERED-BY-DEMO") -> bool:
     """Deliberately modify one audit record's payload, leaving hashes intact.
 
-    Required by section 8 ("deliberate audit-record tampering"). This is the
+    Demonstrates deliberate audit-record tampering. This is the
     attacker's move: edit history in the database directly without updating
     the stored digests. :func:`verify_chain` must then flag the record.
     """

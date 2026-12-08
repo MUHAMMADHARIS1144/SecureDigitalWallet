@@ -55,7 +55,7 @@ def test_clean_chain_verifies(conn):
 
 
 def test_modified_record_is_detected_at_exact_record(conn):
-    """Section 8: deliberate audit-record tampering."""
+    """Deliberate audit-record tampering."""
     _fill(conn)
     assert audit.tamper_record_for_demo(conn, 4)
     rep = audit.verify_chain(conn)

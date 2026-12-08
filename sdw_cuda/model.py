@@ -1,4 +1,4 @@
-"""Deepfake classifier architecture (assignment section 5).
+"""Deepfake classifier architecture.
 
 ``SDWForensicCNN`` takes TWO inputs and emits two logits
 ``[genuine, manipulated]``:

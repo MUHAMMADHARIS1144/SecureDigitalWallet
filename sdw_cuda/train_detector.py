@@ -2,9 +2,8 @@
 
 Why the model is trained here rather than downloaded
 ----------------------------------------------------
-The assignment asks for "a pretrained image deepfake classifier with
-documented provenance and input requirements". Provenance is the operative
-word: rather than pulling an opaque checkpoint, this script *is* the
+A deepfake classifier needs documented provenance and input requirements.
+Provenance is the operative word: rather than pulling an opaque checkpoint, this script *is* the
 provenance. It generates a labelled dataset from a recorded seed, trains the
 network in ``sdw_cuda/model.py``, evaluates it on a held-out split and on an
 independent test set, and writes every one of those facts into

@@ -1,7 +1,7 @@
 """Image fingerprinting: SHA-256 (exact) and DCT perceptual hash (visual).
 
-Assignment section 3 requires both an exact byte-level fingerprint and a
-perceptual fingerprint; section 4 fixes the similarity formula:
+The system uses both an exact byte-level fingerprint and a perceptual
+fingerprint, with this similarity formula:
 
     similarity = 100 * (1 - Hamming distance / 64)
 
@@ -123,7 +123,7 @@ def hamming_distance(a: int, b: int) -> int:
 
 
 def similarity_percent(a: int, b: int) -> float:
-    """Assignment formula: 100 * (1 - Hamming / 64), clamped to [0, 100]."""
+    """Project formula: 100 * (1 - Hamming / 64), clamped to [0, 100]."""
     dist = hamming_distance(a, b)
     return max(0.0, min(100.0, 100.0 * (1.0 - dist / PHASH_BITS)))
 

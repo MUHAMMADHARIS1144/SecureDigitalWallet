@@ -174,6 +174,11 @@ def cmd_test(a) -> int:
 
 
 def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv and argv[0] == "test":
+        # Hand everything after `test` straight to pytest: argparse cannot
+        # forward a leading option such as `-m "not slow"` from a subcommand.
+        return subprocess.call([sys.executable, "-m", "pytest", *argv[1:]], cwd=ROOT)
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -193,7 +198,7 @@ def main(argv=None) -> int:
     sub.add_parser("audit-tamper-demo").set_defaults(fn=cmd_audit_demo)
     p = sub.add_parser("demo-seed"); p.add_argument("--username", default="demo")
     p.add_argument("--password", default=None, help="default: random, printed once"); p.set_defaults(fn=cmd_demo_seed)
-    p = sub.add_parser("test"); p.add_argument("pytest_args", nargs="*"); p.set_defaults(fn=cmd_test)
+    p = sub.add_parser("test"); p.add_argument("pytest_args", nargs=argparse.REMAINDER); p.set_defaults(fn=cmd_test)
     a = ap.parse_args(argv)
     return a.fn(a)
 

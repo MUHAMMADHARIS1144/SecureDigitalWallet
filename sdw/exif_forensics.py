@@ -1,10 +1,10 @@
-"""EXIF metadata forensics (assignment section 7).
+"""EXIF metadata forensics.
 
 Extracts available EXIF properties from an authorized image: capture and
 modification timestamps, camera make/model, editing software and GPS tags.
 Flags missing or internally inconsistent metadata.
 
-PRIVACY / SCOPE STATEMENT (section 7):
+PRIVACY / SCOPE STATEMENT:
     Metadata cannot establish uploader identity or current location. This
     module reads only what is embedded in the image file. It performs no
     lookups, no deanonymisation and no tracking of individuals. GPS
@@ -69,8 +69,8 @@ class ExifReport:
     def gps_summary(self) -> str:
         """Non-sensitive statement about GPS presence.
 
-        Deliberately does NOT include coordinates: section 7 restricts
-        sensitive location data to authorized evidence handling.
+        Deliberately does NOT include coordinates: sensitive location data
+        is restricted to authorized evidence handling.
         """
         if not self.gps_present:
             return "No GPS tags present in this image."
@@ -243,7 +243,7 @@ def _build_report(img: Image.Image) -> ExifReport:
         if text and len(text) <= 256:
             rep.raw_tags[name] = text
 
-    # ---- consistency flags (section 7) ---------------------------------
+    # ---- consistency flags ---------------------------------
     if not rep.camera_model and not rep.camera_make:
         rep.flags.append("MISSING_CAMERA_MODEL")
     if not rep.datetime_original:

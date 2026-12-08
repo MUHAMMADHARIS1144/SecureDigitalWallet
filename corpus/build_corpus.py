@@ -1,10 +1,10 @@
-"""Build the authorized candidate corpus (assignment sections 4, 8, 9, 10).
+"""Build the authorized candidate corpus.
 
 Produces a deterministic, fully synthetic dataset of candidate images spread
 across the four authorized source categories, plus the six "protected" seed
 images a user registers into their vault.
 
-Correctness cases covered (section 8 "Correctness" row):
+Correctness cases covered:
 
   EXACT_COPY                  byte-identical re-post  -> SHA-256 match
   NEAR_DUPLICATE_GENUINE      rescale/recompress/crop/watermark/brightness

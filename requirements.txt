@@ -1,4 +1,4 @@
-# SecureDigitalWallet - CS426 Assignment 3
+# SecureDigitalWallet - Python requirements
 # Core runtime requirements (CPU baseline; works without an NVIDIA GPU).
 #
 # MPI NOTE: mpi4py needs an MPI implementation present *before* pip install.

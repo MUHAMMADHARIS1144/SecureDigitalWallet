@@ -1,4 +1,4 @@
-"""Evidence package generation (assignment section 7).
+"""Evidence package generation.
 
 Builds a downloadable PDF complaint package containing the matched images,
 source references, metadata, timestamps, stated model limitations and the
@@ -173,8 +173,7 @@ def generate_evidence_pdf(conn, scan_id: int, username: str) -> dict[str, Any]:
 
     story.append(Paragraph(
         "<b>SIMULATED DEMONSTRATION PACKAGE.</b> This document was produced "
-        "by a university coursework project (Air University CS426, Parallel "
-        "and Distributed Computing). The search ran entirely against an "
+        "by a demonstration build of SecureDigitalWallet. The search ran entirely against an "
         "offline corpus of synthetic images. No live web crawl, no "
         "social-media API call and no Tor access took place, and nothing in "
         "this package has been transmitted to any agency.", st["warn"]))
@@ -563,7 +562,7 @@ def generate_evidence_pdf(conn, scan_id: int, username: str) -> dict[str, Any]:
         leftMargin=18 * mm, rightMargin=18 * mm,
         topMargin=16 * mm, bottomMargin=18 * mm,
         title=f"SecureDigitalWallet Evidence Package {bundle_uid}",
-        author="SecureDigitalWallet (CS426 Assignment 3)",
+        author="SecureDigitalWallet",
         subject=f"Evidence package for scan {scan['scan_uid']}",
     )
     doc.build(story, onFirstPage=_footer, onLaterPages=_footer)

@@ -1,7 +1,7 @@
 """Password hashing, at-rest encryption and upload validation.
 
-Assignment section 9 requires encrypted stored originals, restricted access
-and deletion controls. Section 3 requires file type and size validation.
+Encrypted stored originals, restricted access, deletion controls, and
+file type and size validation.
 """
 from __future__ import annotations
 
@@ -122,7 +122,7 @@ class VaultError(RuntimeError):
 
 
 # --------------------------------------------------------------------------
-# Upload validation (section 3)
+# Upload validation
 # --------------------------------------------------------------------------
 @dataclass(frozen=True)
 class ValidatedImage:
@@ -190,7 +190,7 @@ def validate_image_upload(filename: str, data: bytes) -> ValidatedImage:
 
 
 # --------------------------------------------------------------------------
-# At-rest encryption of registered originals (section 9)
+# At-rest encryption of registered originals
 # --------------------------------------------------------------------------
 def _fernet() -> Fernet:
     return Fernet(vault_key())

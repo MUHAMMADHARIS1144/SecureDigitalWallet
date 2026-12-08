@@ -12,7 +12,7 @@
 | Recorded metrics & seed | `models/sdw_deepfake_cnn_v1.provenance.json` (held-out split metrics, timings, device used for training) |
 
 ## Why this model exists
-The assignment needs a deepfake detector that runs through the custom CUDA
+The project needs a deepfake detector that runs through the custom CUDA
 preprocessing path. A genuinely useful pretrained face-forensics checkpoint
 could not be fetched in this offline-allowlisted environment, and shipping
 an untrusted binary checkpoint would be worse. A small locally trained

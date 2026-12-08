@@ -44,21 +44,21 @@ bodies under the Numba CUDA simulator.
 * Detector results are for synthetic manipulations only.
 * Search results are over a simulated corpus.
 
-## Requirement status
+## Feature status
 
-| Requirement | Status |
+| Capability | Status |
 |---|---|
 | Flask site, registration/login, photo upload | Done, tested |
 | SHA-256 + perceptual hash, 60 % rule | Done, tested |
 | General Scan and Custom Scan; four categories | Done, tested (simulated sources, labelled) |
 | MPI search with mpi4py (Bcast/Scatterv/Gatherv) | Done, real `mpirun`, tested at 1/2/4 ranks, benchmarked to 8 |
-| CUDA deepfake detection with >= 1 custom kernel | Kernels, host code, CPU fallback, simulator + NVRTC verification done. **Not executed on a GPU: no GPU available** |
+| CUDA deepfake detection (4 custom kernels) | Kernels, host code, CPU fallback, simulator + NVRTC verification done. **Not executed on a GPU: no GPU available** |
 | EXIF forensics | Done, tested |
 | Hash-linked audit log + tamper demo | Done, tested |
 | PDF complaint package | Done, tested |
 | Consent-gated simulated NCCIA handoff | Done, tested |
-| PDC benchmarks (1/2/4, 8 optional, >= 3 trials, median, S, E, comm overhead, load balance) | Done, measured (CPU) |
+| Performance benchmarks (1/2/4/8 ranks, 5 trials, median, speedup, efficiency, communication overhead, load balance) | Done, measured (CPU) |
 | CPU vs CUDA comparison with transfer costs | CPU measured; **CUDA column not measured (no GPU)** |
 | Correctness cases | Done (exact, near, unrelated, genuine, manipulated, no-match, missing-metadata) |
 | Encrypted originals, deletion controls | Done, tested |
-| Docs, tests, requirements, .gitignore, screenshots | Done |
+| Docs, tests, dependency pins, .gitignore, screenshots | Done |

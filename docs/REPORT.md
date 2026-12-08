@@ -1,7 +1,6 @@
 # Technical report - SecureDigitalWallet
 
-CS426 Parallel & Distributed Computing, Assignment 3.
-Read with `docs/LIMITATIONS.md`, `docs/BENCHMARKS.md` and `docs/TEST_RESULTS.md`.
+Design, implementation and evaluation. Read with `docs/LIMITATIONS.md`, `docs/BENCHMARKS.md` and `docs/TEST_RESULTS.md`.
 
 ## 1. Problem and scope
 Victims of image misuse need to know where their photos appear and whether copies
@@ -104,7 +103,7 @@ Full tables are in `docs/BENCHMARKS.md`.
   helper command). Running the real workflow rather than unit tests alone caught
   them.
 
-## 5. Requirements status
+## 5. Status
 See the final section of `docs/TEST_RESULTS.md` and `docs/LIMITATIONS.md`. The one
-requirement that cannot be demonstrated in this environment is CUDA execution and
-timing on an NVIDIA GPU; everything else is implemented and tested.
+capability that could not be demonstrated in the development environment is CUDA
+execution and timing on an NVIDIA GPU; everything else is implemented and tested.

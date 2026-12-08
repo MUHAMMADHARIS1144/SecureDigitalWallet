@@ -137,7 +137,7 @@ CREATE TABLE IF NOT EXISTS evidence_bundles (
 );
 
 -- ------------------------------------------------- hash-linked audit log --
--- Section 3: each record stores the previous record's hash and its own hash,
+-- Each record stores the previous record's hash and its own hash,
 -- so any edit to a historical row breaks the chain from that point onward.
 CREATE TABLE IF NOT EXISTS audit_log (
     id              INTEGER PRIMARY KEY AUTOINCREMENT,

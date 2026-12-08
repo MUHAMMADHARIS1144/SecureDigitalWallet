@@ -1,6 +1,6 @@
 """Deepfake detection pipeline: CUDA preprocessing + classifier inference.
 
-Assignment section 5 requires, for every qualifying candidate:
+For every qualifying candidate the detector reports:
 
 * a deepfake likelihood score from 0-100%,
 * the model name,
@@ -21,8 +21,7 @@ GPU vs CPU
 
 The backend is recorded on every detection row and surfaced in the UI and in
 the evidence PDF, so a reader can always tell which path produced a number.
-The assignment states CPU-only inference does not satisfy the GPU
-requirement; this project therefore implements the GPU path in full and
+CPU-only inference does not count as GPU execution; this project therefore implements the GPU path in full and
 reports honestly when no GPU was present at run time instead of claiming GPU
 results it did not produce.
 """
@@ -58,8 +57,8 @@ CLASS_UNCERTAIN = "UNCERTAIN"
 CLASS_UNSUPPORTED = "UNSUPPORTED"
 
 #: Half-width of the band around the threshold inside which a result is
-#: reported as UNCERTAIN rather than as a decision (section 5: "Handle
-#: unsupported images and uncertain results explicitly").
+#: reported as UNCERTAIN rather than as a decision (unsupported images and uncertain results
+#: are handled explicitly).
 UNCERTAIN_MARGIN = 7.5
 
 
@@ -327,8 +326,8 @@ class DeepfakeDetector:
                   ) -> dict[str, Any]:
         """Time the CPU and (when present) GPU paths on identical images.
 
-        Section 8 asks for a CPU-vs-CUDA comparison on the same images
-        including transfer costs. Only backends that actually exist on this
+        Compares CPU and CUDA on the same images, including transfer
+        costs. Only backends that actually exist on this
         machine are measured; a missing GPU is reported as missing.
         """
         torch = self._torch

@@ -63,7 +63,7 @@ class JobSpec:
     query_phash_hex: str
     manifest_path: str
     #: Authorized source IDs the workers may touch. This is what restricts
-    #: MPI workers to the chosen scope (section 4).
+    #: MPI workers to the chosen scope.
     source_ids: list[str]
     similarity_threshold: int
     result_path: str
@@ -133,7 +133,7 @@ def read_progress(progress_dir: str | Path) -> dict[str, Any]:
 def confidence_band(similarity: float, exact_match: bool) -> str:
     """Label a qualifying match by how trustworthy its score is.
 
-    The assignment fixes a single 60% qualification rule, and this project
+    The project uses a single 60% qualification rule, and this code
     implements exactly that rule. These bands are an *additional* reporting
     aid, not a second filter: nothing is discarded because of them.
 

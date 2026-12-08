@@ -1,6 +1,6 @@
 """Deterministic synthetic image generator for the authorized test corpus.
 
-Assignment section 9 requires synthetic or consented images. Everything this
+Only synthetic or consented images may be used. Everything this
 project searches is produced here from a seeded PRNG, so no real person's
 photograph is ever involved, and the whole dataset is reproducible from a
 single integer seed.

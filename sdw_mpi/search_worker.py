@@ -1,4 +1,4 @@
-"""Distributed candidate search over MPI (assignment section 4).
+"""Distributed candidate search over MPI.
 
 Launch with::
 
@@ -115,7 +115,7 @@ def _score_candidate(path: Path, query_sha: str, query_phash: int,
     exact = fp.sha256 == query_sha
     dist = hamming_distance(query_phash, fp.phash)
     sim = similarity_percent(query_phash, fp.phash)
-    # Section 4 project rule: an exact SHA-256 match OR >= threshold% similarity.
+    # Project rule: an exact SHA-256 match OR >= threshold% similarity.
     qualifies = exact or sim >= float(threshold)
     return sim, dist, exact, qualifies, elapsed
 
@@ -200,7 +200,7 @@ def run(job: JobSpec, comm: MPI.Comm) -> int:
             )
         except (OSError, ValueError) as exc:
             # A candidate we cannot decode is recorded, not silently dropped:
-            # section 7 requires inaccessible items to be reported separately.
+            # inaccessible items must be reported separately.
             n_unreadable += 1
             row[F_STATUS] = STATUS_UNREADABLE
             row[F_SIMILARITY] = 0.0
@@ -321,7 +321,7 @@ def _write_results(job: JobSpec, manifest: dict, candidates: list[dict],
             "metadata_mode": cand.get("metadata_mode"),
         })
 
-    # ---- deduplicate by image content (section 4) ----------------------
+    # ---- deduplicate by image content ----------------------
     # The same image is often re-posted across several sources. Report one
     # match per distinct SHA-256 and attach the other sightings to it, so the
     # evidence package keeps every source reference without double counting.

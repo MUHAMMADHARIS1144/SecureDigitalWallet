@@ -1,4 +1,4 @@
-"""PDC performance evaluation (assignment section 8).
+"""PDC performance evaluation.
 
 Everything reported is MEASURED by this script on the machine it runs on. No
 figure is estimated, extrapolated or copied. Writes JSON + PNG into
@@ -12,7 +12,7 @@ Experiments
    deduplication and result write on rank 0).
 2. Correctness: exact / near / manipulated / unrelated / no-match /
    missing-metadata cases scored against corpus ground truth, with the false
-   positives and false negatives the assignment asks to be reported.
+   positives and false negatives reported explicitly.
 3. CPU vs CUDA preprocessing + inference on identical images, with transfer
    costs. A GPU path is timed ONLY if an NVIDIA GPU is present; otherwise the
    report says so and contains no GPU numbers.
@@ -460,7 +460,7 @@ def main(argv=None) -> int:
                          "rebuilt whenever the MPI and CUDA JSON files both exist")
     a = ap.parse_args(argv)
     if a.trials < 3:
-        print("the assignment requires at least 3 trials per configuration")
+        print("at least 3 trials per configuration are required for a median")
         return 2
     if not CORPUS_MANIFEST.exists():
         print("build the corpus first: python manage.py build-corpus")

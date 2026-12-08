@@ -1,38 +1,45 @@
-# SecureDigitalWallet - Photo Protection and Deepfake Detection System
+# SecureDigitalWallet
 
-CS426 Parallel & Distributed Computing, Assignment 3. A Flask web application
-that lets a person register their own photos, search an **authorized, simulated**
-candidate corpus for exact and near-duplicate copies using **MPI (mpi4py)**,
-score matches for manipulation with a **CUDA-capable detector** (labelled CPU
-fallback when no GPU exists), extract EXIF forensics, keep a **hash-linked audit
-log**, and produce a **PDF evidence package** with a consent-gated, **simulated**
-NCCIA handoff.
+**Photo protection and deepfake detection.** Register your own photos, search an
+authorized corpus for exact and near-duplicate copies in parallel with MPI, assess
+matches for manipulation with a CUDA-capable detector, and produce a
+tamper-evident PDF evidence package, with a consent-gated hand-off to a
+cybercrime-reporting agency.
 
-> **Read first: [docs/LIMITATIONS.md](docs/LIMITATIONS.md).**
-> Search coverage is simulated (no real web, social, deep-web or dark-web
-> crawling). The build machine had **no NVIDIA GPU**, so no GPU run or GPU timing
-> is claimed anywhere; every detection is tagged `cuda` or `cpu-fallback`. The
-> classifier is small, trained locally on synthetic data only.
+> **Scope, stated plainly.** Searching runs over a **synthetic, simulated corpus**
+> (no live web, social-media or Tor access), and the agency hand-off is a
+> **simulation** that transmits nothing. The CUDA kernels are implemented and
+> verified, but **no GPU was available during development**, so no GPU timings are
+> reported and every detection is labelled `cuda` or `cpu-fallback`. The classifier
+> is small and trained on synthetic data only. See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+
+| Scan results with per-match similarity and deepfake score | Consent-gated evidence hand-off | Hash-linked audit log with tamper demo |
+|---|---|---|
+| [![results](docs/screenshots/08_scan_results.png)](docs/screenshots/08_scan_results.png) | [![handoff](docs/screenshots/11_nccia_simulated_handoff.png)](docs/screenshots/11_nccia_simulated_handoff.png) | [![audit](docs/screenshots/13_audit_tamper_demo.png)](docs/screenshots/13_audit_tamper_demo.png) |
 
 ## Features
 
 | Area | What is implemented |
 |---|---|
-| Accounts | registration, login, scrypt hashes, CSRF, login lockout, per-user isolation |
-| Photos | upload validated by content, SHA-256 + 64-bit DCT pHash, Fernet-encrypted originals and thumbnails, integrity re-verification, delete control |
-| Scans | **General Scan** (all authorized sources) and **Custom Scan** (chosen categories / sources) over surface web, social media, deep web, dark web; offline/restricted sources reported, not searched |
-| MPI search | `Bcast` / `Scatterv` / `Gatherv` with mpi4py, point-to-point stats, `MPI_Wtime`; exact SHA-256 or >= 60 % similarity qualifies |
-| Deepfake detection | 4 custom CUDA kernels (Numba) + CUDA C reference, CNN classifier, explicit H2D/D2H/sync, NumPy CPU fallback labelled in the UI |
-| Forensics | EXIF extraction, GPS withheld by default, timestamp-inconsistency flags, missing-metadata handling |
-| Audit | hash-linked log (`prev_hash` + `record_hash`), verification page, non-destructive tamper demo |
-| Reporting | ReportLab PDF evidence bundle; simulated NCCIA handoff behind explicit consent |
-| PDC evaluation | `manage.py benchmark`: 1/2/4/8 ranks, >= 3 trials, median `MPI_Wtime`, speedup, efficiency, comm overhead, load balance, CPU vs CUDA |
+| Accounts | Registration and login, scrypt password hashes, CSRF protection, login lockout, per-user isolation |
+| Photo vault | Uploads validated by decoding the content, Fernet-encrypted originals and thumbnails, on-demand integrity verification, permanent delete |
+| Fingerprints | SHA-256 for exact identity; 64-bit DCT perceptual hash for near-duplicates; `similarity = 100 x (1 - Hamming / 64)` |
+| Scans | **General** (all sources) and **Custom** (chosen categories or sources) over surface web, social media, deep web and dark web; offline or restricted sources are reported, never silently skipped |
+| MPI search | mpi4py `Bcast`, `Scatterv`, `Gatherv`, point-to-point rank statistics, `MPI_Wtime`; a candidate qualifies on an exact SHA-256 match **or** similarity >= 60 % |
+| Deepfake detection | Four custom CUDA kernels (Numba) with hand-written CUDA C counterparts, explicit host/device transfers and synchronisation, a CNN classifier, and a labelled NumPy CPU fallback |
+| Forensics | EXIF extraction, timestamp-consistency checks, GPS withheld from default views |
+| Audit | Hash-linked log (`prev_hash` + `record_hash`) detecting modified and deleted records; non-destructive tamper demonstration |
+| Reporting | ReportLab PDF evidence package with a SHA-256 sidecar; consent checkbox before the simulated hand-off |
 
-Architecture and flowchart: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) -
-dataset: [docs/DATASET.md](docs/DATASET.md) - results:
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md) - report: [docs/REPORT.md](docs/REPORT.md).
+## Architecture
 
-## Setup (Ubuntu/Debian)
+![Architecture flowchart](docs/architecture_flowchart.png)
+
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Quick start
+
+Requires Python 3.11+ and an MPI implementation (Open MPI shown).
 
 ```bash
 sudo apt-get update
@@ -42,78 +49,102 @@ pip install --upgrade pip
 pip install --no-binary=mpi4py -r requirements.txt   # builds mpi4py against the system MPI
 ```
 
-`mpi4py` must be built against the MPI library `mpirun` comes from, otherwise
-ranks will not form one communicator. Verify:
+`mpi4py` must be built against the same MPI that provides `mpirun`. Check it:
 
 ```bash
-mpirun --allow-run-as-root --oversubscribe -n 4 python -c "from mpi4py import MPI; c=MPI.COMM_WORLD; print(c.Get_rank(), c.Get_size())"
+mpirun --oversubscribe -n 4 python -c "from mpi4py import MPI; c = MPI.COMM_WORLD; print(c.Get_rank(), c.Get_size())"
 ```
 
-(`--allow-run-as-root` is only needed inside containers.) For a GPU host also run
-`pip install -r requirements-gpu.txt` and have the NVIDIA driver installed.
-
-Secrets (Flask secret key, vault encryption key) are generated on first start
-into the git-ignored `instance/` directory. Copy `.env.example` only if you want
-to override paths.
-
-## Run
+(Add `--allow-run-as-root` inside containers.) For a GPU host also run
+`pip install -r requirements-gpu.txt` with the NVIDIA driver installed.
 
 ```bash
-python manage.py build-corpus        # synthetic candidate corpus (~15 s, deterministic)
+python manage.py build-corpus      # deterministic synthetic corpus, about 15 s
 python manage.py init-db
-python manage.py gpu-check           # reports CUDA / MPI / model status honestly
-python manage.py demo-seed           # optional: demo user + 6 protected images (prints a random one-time password)
-python manage.py run                 # http://127.0.0.1:5000
+python manage.py gpu-check         # reports CUDA / MPI / model status honestly
+python manage.py demo-seed         # optional: demo user + 6 protected images (random one-time password printed)
+python manage.py run               # http://127.0.0.1:5000
 ```
 
-Using the app: register, upload a photo (or use the demo user), **New scan**,
-choose General or Custom, watch per-rank progress, open a match for EXIF and the
+Secrets (Flask secret key, vault key) are generated on first start into the
+git-ignored `instance/` directory. `.env.example` lists optional overrides.
+
+## Using it
+
+Register, upload a photo, choose **New scan** (General or Custom, number of MPI
+ranks, thresholds), watch per-rank progress, open a match for EXIF and the
 manipulation assessment, generate the PDF, tick the consent box to create the
-simulated NCCIA reference, then open **Audit log** to verify the chain and run
+simulated hand-off reference, then open **Audit log** to verify the chain and run
 the tamper demonstration.
 
-## Tests
+## Testing
 
 ```bash
-python manage.py test                # whole suite (real mpirun is used for MPI tests)
-python manage.py test -m "not mpi"   # quick subset without launching MPI
-python manage.py audit-tamper-demo   # shows tamper detection on a copy of the chain
-python scripts/verify_cuda_c.py      # NVRTC-compiles the hand-written CUDA C kernels
+python manage.py test                 # 197 tests; MPI tests use a real mpirun
+python manage.py test -m "not slow"   # skips the slow CUDA-simulator tests
+python manage.py audit-tamper-demo    # tamper detection on a copy of the chain
+python scripts/verify_cuda_c.py       # compiles the CUDA C kernels to PTX with NVRTC (no GPU needed)
 ```
 
-Results are recorded in [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
+Results and coverage: [docs/TEST_RESULTS.md](docs/TEST_RESULTS.md).
 
-## Benchmarks
+## Measured results
+
+On a 4-core machine, 438 candidates, median of 5 trials (full tables and caveats in
+[docs/BENCHMARKS.md](docs/BENCHMARKS.md)):
+
+| MPI ranks | Median time | Speedup | Efficiency |
+|---:|---:|---:|---:|
+| 1 | 1.27 s | 1.00x | 100 % |
+| 2 | 0.69 s | 1.85x | 92.6 % |
+| 4 | 0.39 s | 3.23x | 80.7 % |
+| 8 (oversubscribed) | 0.38 s | 3.32x | 41.5 % |
+
+| Check | Result |
+|---|---|
+| Search recall at the 60 % rule | 100 % (no false negatives) |
+| Search precision at the 60 % rule | 21.8 % - all false positives fall in the WEAK band; none of 47 matches at 75 %+ was false |
+| Detector AUC on unseen synthetic corpus files | 0.855 |
+| GPU timings | not measured (no GPU available) |
 
 ```bash
-python manage.py benchmark --trials 5            # writes benchmarks/results/*.json + PNG graphs
+python manage.py benchmark --trials 5   # re-measure on your machine; CUDA is measured automatically on a GPU host
 ```
 
-Run it on an otherwise idle machine. Everything is measured; the script has no
-code path that writes a number it did not measure. On a host without a GPU the
-CUDA column is reported as "not measured".
+## Technology
 
-## Train the classifier
-
-```bash
-python manage.py train-detector --pairs 1500 --epochs 24
-```
-
-Provenance: [sdw_cuda/MODEL_PROVENANCE.md](sdw_cuda/MODEL_PROVENANCE.md).
+| Layer | Stack |
+|---|---|
+| Web | Python, Flask, SQLite, Jinja2, strict CSP |
+| Hashing / forensics | SHA-256, DCT perceptual hash (Pillow, NumPy, SciPy), piexif |
+| Parallel | MPI via mpi4py (Open MPI) |
+| GPU | Numba CUDA kernels, CUDA C reference, PyTorch classifier, NVRTC verification |
+| Security | scrypt, Fernet (cryptography), CSRF tokens |
+| Reporting | ReportLab, Matplotlib |
+| Testing | pytest (197 tests) |
 
 ## Repository layout
 
 ```
-sdw/          Flask app, DB, auth, audit chain, EXIF, PDF, NCCIA simulation
+sdw/          Flask app: auth, DB, audit chain, EXIF, PDF, hand-off simulation, templates
 sdw_mpi/      MPI program (search_worker.py) and job protocol
 sdw_cuda/     CUDA kernels + CPU twins, CUDA C reference, model, training, inference
 corpus/       synthetic scene and candidate-corpus generator
-benchmarks/   benchmark harness and results/ (JSON + graphs)
+benchmarks/   benchmark harness and measured results (JSON + graphs)
 tests/        pytest suite
 docs/         architecture, dataset, benchmarks, limitations, report, screenshots
-models/       trained weights + provenance JSON (small; no external checkpoint)
+models/       trained weights (under 1 MB) and provenance JSON
+scripts/      NVRTC check, screenshot and diagram generators
 ```
+
+## Documentation
+
+[Architecture](docs/ARCHITECTURE.md) - [Dataset](docs/DATASET.md) -
+[Benchmarks](docs/BENCHMARKS.md) - [Test results](docs/TEST_RESULTS.md) -
+[Technical report](docs/REPORT.md) - [Model provenance](sdw_cuda/MODEL_PROVENANCE.md) -
+[Limitations](docs/LIMITATIONS.md)
 
 ## What is deliberately not in this repository
 Passwords, API keys, the `instance/` secrets, the database, uploaded or vaulted
-images, the generated corpus (rebuild it), and any real person's data.
+images, the generated corpus (rebuild it with `build-corpus`), and any real
+person's data.

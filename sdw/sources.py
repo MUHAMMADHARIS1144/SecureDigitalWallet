@@ -1,4 +1,4 @@
-"""Registry of the four authorized source categories (assignment section 4).
+"""Registry of the four authorized source categories.
 
     surface_web   - public, indexable sites
     social_media  - approved platform APIs or released datasets
@@ -13,7 +13,7 @@ SIMULATED-COVERAGE LABEL (sections 4 and 9):
     Coverage is therefore NOT exhaustive and must never be presented as such.
 
 Each source declares an ``availability`` mode so that the UI can demonstrate
-"unavailable-source status" (section 4) deterministically rather than by luck.
+"unavailable-source status" deterministically rather than by luck.
 """
 from __future__ import annotations
 
@@ -133,7 +133,7 @@ SOURCES: tuple[SourceDef, ...] = (
         "https://graph.example-facebook.test/v19.0/group/{cid}",
         availability="restricted",
         note=("Intentionally NOT scanned. Private profiles and closed groups "
-              "are out of scope (section 9): scraping them is prohibited."),
+              "are out of scope: scraping them is prohibited."),
         dataset_note="No data is read from this source by design.",
     ),
     # -------------------------------------------------------- deep web ----
@@ -181,7 +181,7 @@ _BY_ID: dict[str, SourceDef] = {s.source_id: s for s in SOURCES}
 
 
 class ScopeError(ValueError):
-    """Raised when a requested scan scope is invalid (section 4)."""
+    """Raised when a requested scan scope is invalid."""
 
 
 def all_source_ids() -> list[str]:

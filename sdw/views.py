@@ -224,7 +224,7 @@ def image_verify(uid):
 @bp.route("/images/<uid>/delete", methods=["POST"])
 @login_required
 def image_delete(uid):
-    """Permanent deletion (section 9): ciphertext, thumbnail, scans, reports."""
+    """Permanent deletion: ciphertext, thumbnail, scans, reports."""
     img = _own_image(uid)
     db = get_db()
     scan_rows = db.execute("SELECT id, scan_uid FROM scans WHERE image_id=?",

@@ -1,4 +1,4 @@
-"""SecureDigitalWallet - photo protection and deepfake detection (CS426 A3)."""
+"""SecureDigitalWallet - photo protection and deepfake detection."""
 from __future__ import annotations
 
 import secrets

@@ -1,4 +1,4 @@
-"""Simulated NCCIA complaint handoff (assignment section 7).
+"""Simulated NCCIA complaint handoff.
 
 What this module does and does not do
 -------------------------------------
@@ -8,9 +8,8 @@ so the interface can direct the user there.
 
 It NEVER transmits a complaint, an image, metadata or any evidence to any
 external service. There is no outbound network call anywhere in this file.
-The assignment requires a simulated submission for the demonstration and
-forbids transmitting real complaints or private evidence automatically, so
-the final step is deliberately a *handoff*: the user is shown what would be
+The demonstration uses a simulated submission, and real complaints or
+private evidence are never transmitted automatically, so the final step is deliberately a *handoff*: the user is shown what would be
 filed, consents, and is then pointed at the official channel to file it
 themselves.
 """

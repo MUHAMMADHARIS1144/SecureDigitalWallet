@@ -16,9 +16,9 @@ The development container has **no NVIDIA GPU or driver**. Consequently:
   `python manage.py benchmark` and the CUDA columns will be filled in by real
   measurement (H2D, kernel, D2H and inference reported separately).
 * Every stored detection is tagged `cuda` or `cpu-fallback`. In this
-  environment all are `cpu-fallback`. The assignment's "CPU-only does not
-  satisfy the CUDA requirement" criterion is therefore **not demonstrated on
-  hardware** until the project is run on a GPU host.
+  environment all are `cpu-fallback`. GPU execution is therefore
+  **not demonstrated on hardware** until the project is run on a GPU host;
+  CPU-only inference does not count as GPU execution.
 
 ## 2. Simulated coverage
 Searching is done over a local, synthetic, labelled corpus standing in for four

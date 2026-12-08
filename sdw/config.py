@@ -59,14 +59,14 @@ def _persisted_secret(filename: str, generator) -> str:
 
 
 # --------------------------------------------------------------------------
-# Project rules from the assignment specification
+# Project rules
 # --------------------------------------------------------------------------
-#: Section 4: "An exact SHA-256 match or a perceptual similarity of at least
-#: 60% qualifies for deepfake analysis." This is a project rule, not a
-#: validated identity match.
+#: An exact SHA-256 match or a perceptual similarity of at least 60%
+#: qualifies for deepfake analysis. This is a project rule, not a validated
+#: identity match.
 SIMILARITY_THRESHOLD = _env_int("SDW_SIMILARITY_THRESHOLD", 60)
 
-#: Section 5: configurable classification threshold for the deepfake score.
+#: Configurable classification threshold for the deepfake score.
 DEEPFAKE_THRESHOLD = _env_int("SDW_DEEPFAKE_THRESHOLD", 50)
 
 #: Perceptual hash width in bits. similarity = 100 * (1 - hamming / PHASH_BITS)
@@ -88,7 +88,7 @@ MODEL_WEIGHTS_PATH = MODEL_DIR / "sdw_deepfake_cnn_v1.pt"
 MODEL_PROVENANCE_PATH = MODEL_DIR / "sdw_deepfake_cnn_v1.provenance.json"
 
 # --------------------------------------------------------------------------
-# Upload validation (section 3)
+# Upload validation
 # --------------------------------------------------------------------------
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "bmp", "webp", "tif", "tiff"}
 #: Pillow format names we accept after sniffing the real bytes.
@@ -114,7 +114,7 @@ SECRET_KEY = os.environ.get("SDW_SECRET_KEY", "").strip() or _persisted_secret(
 
 
 def vault_key() -> bytes:
-    """Fernet key for encrypting registered originals at rest (section 9)."""
+    """Fernet key for encrypting registered originals at rest."""
     from cryptography.fernet import Fernet
 
     env = os.environ.get("SDW_VAULT_KEY", "").strip()
@@ -126,7 +126,7 @@ def vault_key() -> bytes:
 
 
 # --------------------------------------------------------------------------
-# NCCIA (section 7) - simulated handoff only
+# NCCIA - simulated handoff only
 # --------------------------------------------------------------------------
 #: Official public complaint portal. The app only ever *directs* the user here
 #: after explicit consent; it never transmits anything automatically.
