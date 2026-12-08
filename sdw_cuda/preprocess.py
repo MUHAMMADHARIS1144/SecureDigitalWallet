@@ -1,6 +1,6 @@
 """Custom CUDA preprocessing kernels (assignment section 5).
 
-Two kernels are implemented with ``numba.cuda``, which compiles Python to PTX
+Four kernels are implemented with ``numba.cuda``, which compiles Python to PTX
 through NVVM and launches it on the device - the same kernel source also
 exists as hand-written CUDA C in ``preprocess_kernel.cu`` for reference and
 for ``nvcc`` builds.
@@ -17,9 +17,18 @@ Kernel 2 - ``highpass_residual_kernel``
     retouched region has a visibly different noise floor from its host frame.
     One thread computes one output pixel from a 3x3 neighbourhood.
 
+Kernel 3 - ``block_residual_var_kernel``
+    Variance of the residual inside each cell of a GxG grid, one CUDA block
+    per cell, using a shared-memory tree reduction.
+
+Kernel 4 - ``downsample2x_kernel``
+    2x2 box mean of the luminance plane. Running kernels 2 and 3 on the
+    half-size plane gives the same statistic one octave lower; the difference
+    is the content-adaptive high/mid-frequency ratio channel.
+
 Launch configuration
 --------------------
-Both kernels use a 2-D block of ``16 x 16 = 256`` threads, which is a multiple
+The per-pixel kernels use a 2-D block of ``16 x 16 = 256`` threads, which is a multiple
 of the 32-thread warp and leaves room for several resident blocks per SM. The
 grid is sized to cover the output with a ceiling division, and every kernel
 starts with an explicit bounds guard because the last row/column of blocks is
@@ -66,6 +75,9 @@ __all__ = [
     "block_residual_var_kernel",
     "block_residual_var_cpu",
     "forensic_map",
+    "forensic_features",
+    "downsample2x_kernel",
+    "downsample2x_cpu",
     "luminance",
     "resize_normalize_kernel",
     "highpass_residual_kernel",
@@ -244,6 +256,30 @@ def highpass_residual_kernel(gray, out):
 
 
 # ===========================================================================
+# Kernel 4: 2x2 box downsample of the luminance plane
+# ===========================================================================
+@cuda.jit(cache=False)
+def downsample2x_kernel(gray, out):
+    """One thread -> one output pixel: the mean of a 2x2 input block.
+
+    Feeds the *ratio* forensic channel. Residual (high-frequency) energy is
+    dominated by scene content, so on its own it cannot separate a smoothed or
+    resampled patch from a naturally smooth region. Comparing it with the
+    same statistic one octave lower (this kernel, then kernel 2 and 3 again)
+    cancels most of the content term: a resampled patch has *less*
+    high-frequency energy relative to its mid-frequency energy than its host.
+    ``out`` must be ``(h // 2, w // 2)``; an odd trailing row/column is dropped.
+    """
+    x, y = cuda.grid(2)
+    oh = out.shape[0]
+    ow = out.shape[1]
+    if x >= ow or y >= oh:
+        return
+    out[y, x] = 0.25 * (gray[2 * y, 2 * x] + gray[2 * y + 1, 2 * x]
+                        + gray[2 * y, 2 * x + 1] + gray[2 * y + 1, 2 * x + 1])
+
+
+# ===========================================================================
 # Kernel 3: block-wise residual variance (shared-memory parallel reduction)
 # ===========================================================================
 #: Threads per block for kernel 3. Must be a power of two and must match
@@ -270,9 +306,11 @@ def block_residual_var_kernel(res, out):
 
     Why this kernel exists
     ----------------------
-    Measured on this project's corpus, the splice/retouch signal is strong at
-    native resolution (block-variance AUC 0.86) and *destroyed* by resizing to
-    the classifier's 128x128 input (AUC 0.44 - worse than chance). Resizing
+    Measured early in development on this project's corpus (before the
+    JPEG-consistent retraining, see docs/BENCHMARKS.md section 4), the
+    splice/retouch signal was strong at native resolution (block-variance AUC
+    0.86) and *destroyed* by resizing to the classifier's 128x128 input (AUC
+    0.44 - worse than chance). Resizing
     averages away exactly the high-frequency noise discontinuity that marks an
     edited region. So the detector cannot work from resized pixels alone: it
     needs this statistic computed *before* any downsampling. Reducing at
@@ -343,6 +381,14 @@ def block_residual_var_kernel(res, out):
             out[gy, gx] = numba_f4(0.0)
 
 
+def downsample2x_cpu(gray: np.ndarray) -> np.ndarray:
+    """Vectorised NumPy twin of :func:`downsample2x_kernel`."""
+    h, w = (gray.shape[0] // 2) * 2, (gray.shape[1] // 2) * 2
+    g = gray[:h, :w].astype(np.float32)
+    return np.ascontiguousarray(0.25 * (g[0::2, 0::2] + g[1::2, 0::2]
+                                        + g[0::2, 1::2] + g[1::2, 1::2]))
+
+
 def block_residual_var_cpu(res: np.ndarray, grid: int) -> np.ndarray:
     """Vectorised NumPy twin of :func:`block_residual_var_kernel`."""
     h, w = res.shape
@@ -388,6 +434,46 @@ def forensic_map(src_u8: np.ndarray, grid: int = FORENSIC_GRID,
     block_residual_var_kernel[(grid, grid), REDUCE_BLOCK](d_res, d_var)
     cuda.synchronize()
     return np.log1p(d_var.copy_to_host()).astype(np.float32), "cuda-kernel"
+
+
+def forensic_features(src_u8: np.ndarray, grid: int = FORENSIC_GRID,
+                      backend: str = "auto") -> tuple[np.ndarray, str]:
+    """Two-channel native-resolution forensic feature map, ``(2, grid, grid)``.
+
+    channel 0  ``log1p(var(Laplacian residual))`` per cell (kernels 2 + 3)
+    channel 1  channel 0 minus the same statistic of the 2x box-downsampled
+               plane (kernels 4, 2, 3): a content-adaptive high/mid-frequency
+               energy ratio in log space.
+
+    Returns ``(features float32, backend_used)``.
+    """
+    gray = luminance(src_u8)
+    use_cuda = (backend == "cuda") or (backend == "auto" and cuda_available())
+
+    if not use_cuda:
+        full = np.log1p(block_residual_var_cpu(highpass_residual_cpu(gray), grid))
+        half_g = downsample2x_cpu(gray)
+        half = np.log1p(block_residual_var_cpu(highpass_residual_cpu(half_g), grid))
+        return np.stack([full, full - half]).astype(np.float32), "numpy-fallback"
+
+    d_gray = cuda.to_device(gray)
+    d_res = cuda.device_array(gray.shape, dtype=np.float32)
+    highpass_residual_kernel[grid_for(gray.shape[1], gray.shape[0]),
+                             THREADS_PER_BLOCK](d_gray, d_res)
+    d_full = cuda.device_array((grid, grid), dtype=np.float32)
+    block_residual_var_kernel[(grid, grid), REDUCE_BLOCK](d_res, d_full)
+
+    hh, hw = gray.shape[0] // 2, gray.shape[1] // 2
+    d_half_g = cuda.device_array((hh, hw), dtype=np.float32)
+    downsample2x_kernel[grid_for(hw, hh), THREADS_PER_BLOCK](d_gray, d_half_g)
+    d_half_res = cuda.device_array((hh, hw), dtype=np.float32)
+    highpass_residual_kernel[grid_for(hw, hh), THREADS_PER_BLOCK](d_half_g, d_half_res)
+    d_half = cuda.device_array((grid, grid), dtype=np.float32)
+    block_residual_var_kernel[(grid, grid), REDUCE_BLOCK](d_half_res, d_half)
+    cuda.synchronize()
+    full = np.log1p(d_full.copy_to_host())
+    half = np.log1p(d_half.copy_to_host())
+    return np.stack([full, full - half]).astype(np.float32), "cuda-kernel"
 
 
 # ===========================================================================

@@ -10,7 +10,7 @@ device code to PTX **without nvcc and without a GPU**, because compilation
 targets a virtual architecture rather than a physical card.
 
 So this gives real evidence that the CUDA C compiles and that the generated
-PTX contains both kernels, on a machine with no NVIDIA hardware at all. It
+PTX contains every kernel, on a machine with no NVIDIA hardware at all. It
 does not and cannot prove the kernels *run* fast - that needs a GPU.
 
 Usage::
@@ -27,7 +27,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HEADER = ROOT / "sdw_cuda" / "preprocess_kernels.cuh"
-EXPECTED_KERNELS = ("resize_normalize_kernel", "highpass_residual_kernel")
+EXPECTED_KERNELS = ("resize_normalize_kernel", "highpass_residual_kernel",
+                    "downsample2x_kernel", "block_residual_var_kernel")
 
 
 def _load_nvrtc() -> ctypes.CDLL:
@@ -134,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:
     if missing:
         print("\nFAILED: expected kernels absent from the PTX", file=sys.stderr)
         return 1
-    print("\nCUDA C COMPILES CLEANLY - both kernels present in the PTX.")
+    print(f"\nCUDA C COMPILES CLEANLY - all {len(EXPECTED_KERNELS)} kernels present in the PTX.")
     return 0
 
 

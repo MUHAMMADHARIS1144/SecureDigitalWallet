@@ -1,0 +1,309 @@
+{
+ "model_name": "SDW-ForensicCNN",
+ "model_version": "1.3",
+ "architecture": "SDWForensicCNN (two-input: resized RGB + native-resolution forensic feature map: residual log-variance + high/mid-frequency ratio)",
+ "parameters": 226410,
+ "class_names": [
+  "genuine",
+  "manipulated"
+ ],
+ "weights_file": "sdw_deepfake_cnn_v1.pt",
+ "trained_at": "2026-12-08T08:12:15.057774+00:00",
+ "trained_on_device": "CPU (4 threads)",
+ "train_seconds": 1013.6,
+ "framework": "PyTorch 2.15.0+cu132",
+ "provenance": "Trained locally and from scratch by sdw_cuda/train_detector.py. No external checkpoint, no pretrained weights, no downloaded data. Fully reproducible from the recorded seed.",
+ "training_data": {
+  "source": "corpus/synth.py procedural scene generator",
+  "images": 3000,
+  "matched_pairs": 1500,
+  "classes": {
+   "genuine": 1500,
+   "manipulated": 1500
+  },
+  "manipulations": [
+   "manipulate_splice: donor region downscaled then upscaled, re-encoded as JPEG, feathered elliptical mask, brightness mismatch, whole-image re-encode",
+   "manipulate_smooth_region: local Gaussian blur plus sharpening under a feathered rounded mask, whole-image re-encode"
+  ],
+  "genuine_class_note": "Genuine examples also pass through a benign transform (rescale / re-encode / crop / watermark / brightness) so re-encoding alone is not a cue for the manipulated class. Every example (both classes) then receives the deployment storage encode (JPEG q72-93, 4:2:0, or PNG for ~10%). History: v1.1 trained without this step and reached AUC 0.68 on JPEG corpus files despite 88% held-out accuracy (train/deploy skew). v1.2 fixed the skew but the single variance channel then reached only ~61% held-out; v1.3 adds the high/mid-frequency ratio channel (downsample2x_kernel).",
+  "seed": 20260426,
+  "scene_seed_range": "22260426 ...",
+  "disjoint_from_corpus": "Training scenes use seeds from 2,000,000+; the evaluation corpus uses 100,000+ and 500,000+. No overlap.",
+  "split": {
+   "train": 2400,
+   "validation": 300,
+   "test": 300,
+   "note": "split by scene pair, so no scene spans splits"
+  }
+ },
+ "input_requirements": {
+  "inputs": {
+   "x": {
+    "shape": [
+     3,
+     128,
+     128
+    ],
+    "description": "resized, normalised RGB"
+   },
+   "fmap": {
+    "shape": [
+     2,
+     16,
+     16
+    ],
+    "description": "channel 0: log1p block variance of the 3x3 Laplacian residual of BT.601 luminance; channel 1: channel 0 minus the same statistic of the 2x box-downsampled plane. Both computed at NATIVE resolution before resizing"
+   }
+  },
+  "dtype": "float32",
+  "layout": "CHW, RGB channel order",
+  "normalisation_mean": [
+   0.485,
+   0.456,
+   0.406
+  ],
+  "normalisation_std": [
+   0.229,
+   0.224,
+   0.225
+  ],
+  "preprocessing": "Bilinear resize to 128x128 then per-channel standardisation, performed by sdw_cuda/preprocess.py resize_normalize_kernel on GPU, or its verified NumPy twin on CPU."
+ },
+ "hyperparameters": {
+  "epochs": 30,
+  "batch_size": 32,
+  "max_lr": 0.0006,
+  "optimiser": "AdamW(weight_decay=1e-4)",
+  "schedule": "OneCycleLR",
+  "loss": "CrossEntropyLoss",
+  "model_selection": "best validation accuracy across epochs"
+ },
+ "metrics": {
+  "train": {
+   "n": 2400,
+   "accuracy": 88.62,
+   "precision": 86.13,
+   "recall": 92.08,
+   "tp": 1105,
+   "tn": 1022,
+   "fp": 178,
+   "fn": 95,
+   "mean_score_genuine": 20.17,
+   "mean_score_manipulated": 83.24
+  },
+  "validation": {
+   "n": 300,
+   "accuracy": 82.67,
+   "precision": 82.24,
+   "recall": 83.33,
+   "tp": 125,
+   "tn": 123,
+   "fp": 27,
+   "fn": 25,
+   "mean_score_genuine": 24.84,
+   "mean_score_manipulated": 77.9
+  },
+  "test": {
+   "n": 300,
+   "accuracy": 85.0,
+   "precision": 84.31,
+   "recall": 86.0,
+   "tp": 129,
+   "tn": 126,
+   "fp": 24,
+   "fn": 21,
+   "mean_score_genuine": 22.16,
+   "mean_score_manipulated": 81.6
+  }
+ },
+ "history": [
+  {
+   "epoch": 1,
+   "loss": 0.6953,
+   "train_accuracy": 51.5,
+   "val_accuracy": 51.0
+  },
+  {
+   "epoch": 2,
+   "loss": 0.6904,
+   "train_accuracy": 50.96,
+   "val_accuracy": 51.33
+  },
+  {
+   "epoch": 3,
+   "loss": 0.6897,
+   "train_accuracy": 62.67,
+   "val_accuracy": 58.33
+  },
+  {
+   "epoch": 4,
+   "loss": 0.6928,
+   "train_accuracy": 50.0,
+   "val_accuracy": 50.0
+  },
+  {
+   "epoch": 5,
+   "loss": 0.6847,
+   "train_accuracy": 62.25,
+   "val_accuracy": 61.33
+  },
+  {
+   "epoch": 6,
+   "loss": 0.6644,
+   "train_accuracy": 65.33,
+   "val_accuracy": 66.33
+  },
+  {
+   "epoch": 7,
+   "loss": 0.6317,
+   "train_accuracy": 62.5,
+   "val_accuracy": 62.0
+  },
+  {
+   "epoch": 8,
+   "loss": 0.6087,
+   "train_accuracy": 63.17,
+   "val_accuracy": 62.0
+  },
+  {
+   "epoch": 9,
+   "loss": 0.5721,
+   "train_accuracy": 69.83,
+   "val_accuracy": 69.33
+  },
+  {
+   "epoch": 10,
+   "loss": 0.5252,
+   "train_accuracy": 69.08,
+   "val_accuracy": 67.0
+  },
+  {
+   "epoch": 11,
+   "loss": 0.4896,
+   "train_accuracy": 81.04,
+   "val_accuracy": 76.33
+  },
+  {
+   "epoch": 12,
+   "loss": 0.4675,
+   "train_accuracy": 80.04,
+   "val_accuracy": 73.33
+  },
+  {
+   "epoch": 13,
+   "loss": 0.4266,
+   "train_accuracy": 78.96,
+   "val_accuracy": 73.33
+  },
+  {
+   "epoch": 14,
+   "loss": 0.4176,
+   "train_accuracy": 79.67,
+   "val_accuracy": 73.67
+  },
+  {
+   "epoch": 15,
+   "loss": 0.3974,
+   "train_accuracy": 77.0,
+   "val_accuracy": 72.33
+  },
+  {
+   "epoch": 16,
+   "loss": 0.3867,
+   "train_accuracy": 76.58,
+   "val_accuracy": 71.33
+  },
+  {
+   "epoch": 17,
+   "loss": 0.3623,
+   "train_accuracy": 85.83,
+   "val_accuracy": 80.0
+  },
+  {
+   "epoch": 18,
+   "loss": 0.3567,
+   "train_accuracy": 84.96,
+   "val_accuracy": 79.0
+  },
+  {
+   "epoch": 19,
+   "loss": 0.3425,
+   "train_accuracy": 86.71,
+   "val_accuracy": 81.67
+  },
+  {
+   "epoch": 20,
+   "loss": 0.3227,
+   "train_accuracy": 86.67,
+   "val_accuracy": 82.0
+  },
+  {
+   "epoch": 21,
+   "loss": 0.3118,
+   "train_accuracy": 87.0,
+   "val_accuracy": 82.33
+  },
+  {
+   "epoch": 22,
+   "loss": 0.3009,
+   "train_accuracy": 85.5,
+   "val_accuracy": 81.0
+  },
+  {
+   "epoch": 23,
+   "loss": 0.3037,
+   "train_accuracy": 88.62,
+   "val_accuracy": 82.67
+  },
+  {
+   "epoch": 24,
+   "loss": 0.2903,
+   "train_accuracy": 87.62,
+   "val_accuracy": 81.67
+  },
+  {
+   "epoch": 25,
+   "loss": 0.2787,
+   "train_accuracy": 88.71,
+   "val_accuracy": 82.33
+  },
+  {
+   "epoch": 26,
+   "loss": 0.2776,
+   "train_accuracy": 89.17,
+   "val_accuracy": 81.67
+  },
+  {
+   "epoch": 27,
+   "loss": 0.2696,
+   "train_accuracy": 89.17,
+   "val_accuracy": 82.33
+  },
+  {
+   "epoch": 28,
+   "loss": 0.2623,
+   "train_accuracy": 89.0,
+   "val_accuracy": 82.0
+  },
+  {
+   "epoch": 29,
+   "loss": 0.2667,
+   "train_accuracy": 89.17,
+   "val_accuracy": 82.67
+  },
+  {
+   "epoch": 30,
+   "loss": 0.2638,
+   "train_accuracy": 89.38,
+   "val_accuracy": 82.67
+  }
+ ],
+ "output_semantics": "Score = 100 * P(manipulated). It is a model output, NOT a measurement of the percentage of manipulated pixels and NOT proof of authenticity.",
+ "limitations": [
+  "Trained exclusively on synthetic procedural scenes; real photographs differ in noise and compression statistics.",
+  "Covers splice and local-retouch manipulation families only.",
+  "Has never seen GAN or diffusion-generated faces, so it should not be relied on for modern generative deepfakes.",
+  "Not calibrated: the score is not a probability of guilt and the default 50% threshold is a configurable project default.",
+  "A low score is not evidence that an image is authentic."
+ ]
+}

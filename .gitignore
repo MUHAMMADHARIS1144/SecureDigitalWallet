@@ -49,8 +49,9 @@ instance/scans/
 corpus/data/
 corpus/manifest.json
 
-# ---- Trained model weights (regenerate with `python manage.py train-detector`) ----
-models/*.pt
+# ---- Model weights ----
+# models/sdw_deepfake_cnn_v1.pt (<1 MB, trained locally, see sdw_cuda/MODEL_PROVENANCE.md)
+# IS tracked on purpose; other/external checkpoint formats are not.
 models/*.pth
 models/*.onnx
 models/*.npz

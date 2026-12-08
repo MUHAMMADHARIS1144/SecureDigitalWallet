@@ -121,4 +121,99 @@ __global__ void highpass_residual_kernel(const float *__restrict__ gray,
                            - gray[(size_t)y * w + xp];
 }
 
+
+/* -------------------------------------------------------------------------
+ * Kernel 3: block-wise residual variance - a shared-memory parallel reduction.
+ *
+ * Launch with ONE BLOCK PER OUTPUT CELL:
+ *     grid  = (grid_w, grid_h)       block = (16, 16) = 256 threads
+ * Each block's threads stride over every pixel of its cell, accumulating a
+ * private sum and sum-of-squares, then combine through shared memory in a tree
+ * reduction (log2(256) = 8 steps, __syncthreads() between steps) into one
+ * variance. Cell bounds use integer arithmetic so every pixel lies in exactly
+ * one cell. Only the small grid_h x grid_w map ever leaves the device.
+ * Requires blockDim.x * blockDim.y == REDUCE_THREADS (a power of two).
+ * ------------------------------------------------------------------------- */
+#define REDUCE_THREADS (BLOCK_X * BLOCK_Y)
+
+__global__ void block_residual_var_kernel(const float *__restrict__ res,
+                                          float *__restrict__ out,
+                                          int h, int w)
+{
+    __shared__ float s_sum[REDUCE_THREADS];
+    __shared__ float s_sqs[REDUCE_THREADS];
+
+    const int gx = blockIdx.x;
+    const int gy = blockIdx.y;
+    const int grid_w = gridDim.x;
+    const int grid_h = gridDim.y;
+
+    const int y0 = (int)(((long long)gy * h) / grid_h);
+    const int y1 = (int)(((long long)(gy + 1) * h) / grid_h);
+    const int x0 = (int)(((long long)gx * w) / grid_w);
+    const int x1 = (int)(((long long)(gx + 1) * w) / grid_w);
+
+    const int cell_w = x1 - x0;
+    const int npix = cell_w * (y1 - y0);
+
+    const int tid = threadIdx.y * blockDim.x + threadIdx.x;
+    const int nthreads = blockDim.x * blockDim.y;
+
+    float local_sum = 0.0f;
+    float local_sqs = 0.0f;
+    for (int i = tid; i < npix; i += nthreads) {
+        const float v = res[(size_t)(y0 + i / cell_w) * w + (x0 + i % cell_w)];
+        local_sum += v;
+        local_sqs += v * v;
+    }
+    s_sum[tid] = local_sum;
+    s_sqs[tid] = local_sqs;
+    __syncthreads();
+
+    for (int stride = nthreads / 2; stride > 0; stride >>= 1) {
+        if (tid < stride) {
+            s_sum[tid] += s_sum[tid + stride];
+            s_sqs[tid] += s_sqs[tid + stride];
+        }
+        __syncthreads();
+    }
+
+    if (tid == 0) {
+        float var = 0.0f;
+        if (npix > 0) {
+            const float n = (float)npix;
+            const float mean = s_sum[0] / n;
+            var = s_sqs[0] / n - mean * mean;
+            if (var < 0.0f) var = 0.0f;
+        }
+        out[(size_t)gy * grid_w + gx] = var;
+    }
+}
+
+/* -------------------------------------------------------------------------
+ * Kernel 4: 2x2 box downsample of the luminance plane.
+ *
+ * One thread per OUTPUT pixel (oh = h/2, ow = w/2). Feeds the ratio forensic
+ * channel: block variance of the Laplacian residual at full resolution minus
+ * the same statistic one octave lower. Launch with the same (16,16) block and
+ * ceil-div grid as the other per-pixel kernels, sized to (ow, oh).
+ * ------------------------------------------------------------------------- */
+__global__ void downsample2x_kernel(const float *__restrict__ gray,
+                                    float *__restrict__ out,
+                                    int h, int w)
+{
+    const int ow = w / 2;
+    const int oh = h / 2;
+    const int x = blockIdx.x * blockDim.x + threadIdx.x;
+    const int y = blockIdx.y * blockDim.y + threadIdx.y;
+
+    if (x >= ow || y >= oh) {
+        return;
+    }
+    out[(size_t)y * ow + x] = 0.25f * (gray[(size_t)(2 * y)     * w + 2 * x]
+                                     + gray[(size_t)(2 * y + 1) * w + 2 * x]
+                                     + gray[(size_t)(2 * y)     * w + 2 * x + 1]
+                                     + gray[(size_t)(2 * y + 1) * w + 2 * x + 1]);
+}
+
 #endif /* SDW_PREPROCESS_KERNELS_CUH */
