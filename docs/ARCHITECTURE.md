@@ -9,6 +9,10 @@ audit log. Nothing crawls the real internet, dark web or social media.
 
 ## End-to-end flow
 
+![Architecture flowchart](architecture_flowchart.png)
+
+The same flow as a Mermaid diagram (renders on GitHub):
+
 ```mermaid
 flowchart TD
     U[User browser] -->|register / login<br/>scrypt, lockout, CSRF| A[Flask app<br/>sdw/]
