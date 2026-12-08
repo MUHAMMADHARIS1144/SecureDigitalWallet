@@ -1,0 +1,41 @@
+{
+ "images": 32,
+ "repeats": 5,
+ "input_size": 128,
+ "cpu": {
+  "preprocess_ms": 288.7619,
+  "inference_ms": 216.989,
+  "h2d_ms": 0.0,
+  "d2h_ms": 0.0,
+  "total_ms": 528.7284,
+  "per_image_ms": 16.5228,
+  "grid": null,
+  "block": null
+ },
+ "cuda": null,
+ "gpu_available": false,
+ "device_report": {
+  "available": false,
+  "simulated": false,
+  "name": null,
+  "note": "No CUDA device visible to this process."
+ },
+ "note": "No NVIDIA GPU is visible, so no GPU timing was taken. The CUDA code path is implemented and its kernels are verified against the CPU twin, but this machine cannot produce GPU performance numbers and none are reported.",
+ "environment": {
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cpu_count": 4,
+  "platform": "Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "mpi_library": "Open MPI v4.1.6, package: Debian OpenMPI, ident: 4.1.6, repo rev: v4.1.6, Sep 30, 2023\u0000"
+ },
+ "image_size": [
+  384,
+  512,
+  3
+ ],
+ "torch": {
+  "version": "2.15.0+cu132",
+  "cuda_available": false,
+  "cuda_build": "13.2"
+ }
+}

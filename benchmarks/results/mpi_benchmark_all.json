@@ -1,0 +1,547 @@
+{
+ "environment": {
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cpu_count": 4,
+  "platform": "Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39",
+  "python": "3.13.18",
+  "mpi_library": "Open MPI v4.1.6, package: Debian OpenMPI, ident: 4.1.6, repo rev: v4.1.6, Sep 30, 2023\u0000"
+ },
+ "trials": 5,
+ "ranks": [
+  1,
+  2,
+  4,
+  8
+ ],
+ "experiments": [
+  {
+   "work_repeat": 1,
+   "candidates": 438,
+   "results": [
+    {
+     "ranks": 1,
+     "trials": 5,
+     "wall_s_all": [
+      1.108164,
+      1.48351,
+      1.288373,
+      1.274556,
+      1.151836
+     ],
+     "median_wall_s": 1.274556,
+     "median_compute_max_s": 1.269963,
+     "median_comm_s": 7.400000000000001e-05,
+     "median_load_imbalance": 1.0,
+     "median_end_to_end_incl_launch_s": 2.1830838930000027,
+     "assigned_per_rank": [
+      438
+     ],
+     "rank_compute_s": [
+      1.269963
+     ],
+     "rank_compute_s_trials": [
+      [
+       1.104183
+      ],
+      [
+       1.479441
+      ],
+      [
+       1.283843
+      ],
+      [
+       1.269963
+      ],
+      [
+       1.147792
+      ]
+     ],
+     "matches": 36,
+     "oversubscribed": false,
+     "speedup": 1.0,
+     "efficiency_pct": 100.0,
+     "comm_pct": 0.005805943403036039,
+     "karp_flatt": null
+    },
+    {
+     "ranks": 2,
+     "trials": 5,
+     "wall_s_all": [
+      0.659766,
+      0.712961,
+      0.557522,
+      0.688402,
+      0.768073
+     ],
+     "median_wall_s": 0.688402,
+     "median_compute_max_s": 0.647396,
+     "median_comm_s": 0.045912999999999995,
+     "median_load_imbalance": 1.0367,
+     "median_end_to_end_incl_launch_s": 1.5904321680000066,
+     "assigned_per_rank": [
+      219,
+      219
+     ],
+     "rank_compute_s": [
+      0.599902,
+      0.647396
+     ],
+     "rank_compute_s_trials": [
+      [
+       0.601807,
+       0.647396
+      ],
+      [
+       0.641571,
+       0.596114
+      ],
+      [
+       0.551832,
+       0.528875
+      ],
+      [
+       0.599902,
+       0.673832
+      ],
+      [
+       0.552456,
+       0.66711
+      ]
+     ],
+     "matches": 36,
+     "oversubscribed": false,
+     "speedup": 1.851470507058376,
+     "efficiency_pct": 92.5735253529188,
+     "comm_pct": 6.669504156001871,
+     "karp_flatt": 0.0802224460910308
+    },
+    {
+     "ranks": 4,
+     "trials": 5,
+     "wall_s_all": [
+      0.437374,
+      0.389741,
+      0.39618,
+      0.394605,
+      0.391833
+     ],
+     "median_wall_s": 0.394605,
+     "median_compute_max_s": 0.376299,
+     "median_comm_s": 0.105355,
+     "median_load_imbalance": 1.1743,
+     "median_end_to_end_incl_launch_s": 1.403595089999726,
+     "assigned_per_rank": [
+      110,
+      110,
+      109,
+      109
+     ],
+     "rank_compute_s": [
+      0.362395,
+      0.304018,
+      0.296745,
+      0.329827
+     ],
+     "rank_compute_s_trials": [
+      [
+       0.270023,
+       0.304018,
+       0.311309,
+       0.385154
+      ],
+      [
+       0.384263,
+       0.274115,
+       0.272021,
+       0.267464
+      ],
+      [
+       0.376299,
+       0.318824,
+       0.349827,
+       0.333549
+      ],
+      [
+       0.362395,
+       0.257134,
+       0.285117,
+       0.329827
+      ],
+      [
+       0.270155,
+       0.328079,
+       0.296745,
+       0.302763
+      ]
+     ],
+     "matches": 36,
+     "oversubscribed": false,
+     "speedup": 3.2299540046375492,
+     "efficiency_pct": 80.74885011593874,
+     "comm_pct": 26.698850749483665,
+     "karp_flatt": 0.0794692426225289
+    },
+    {
+     "ranks": 8,
+     "trials": 5,
+     "wall_s_all": [
+      0.38434,
+      0.368176,
+      0.398027,
+      0.424143,
+      0.35234
+     ],
+     "median_wall_s": 0.38434,
+     "median_compute_max_s": 0.347069,
+     "median_comm_s": 0.062214000000000005,
+     "median_load_imbalance": 1.1428,
+     "median_end_to_end_incl_launch_s": 2.417678032999902,
+     "assigned_per_rank": [
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      54,
+      54
+     ],
+     "rank_compute_s": [
+      0.323387,
+      0.311578,
+      0.28104,
+      0.318972,
+      0.31476,
+      0.301436,
+      0.267657,
+      0.266463
+     ],
+     "rank_compute_s_trials": [
+      [
+       0.377075,
+       0.339599,
+       0.256539,
+       0.362037,
+       0.367173,
+       0.284325,
+       0.274044,
+       0.271461
+      ],
+      [
+       0.323387,
+       0.300375,
+       0.356065,
+       0.346736,
+       0.31476,
+       0.318568,
+       0.274864,
+       0.257919
+      ],
+      [
+       0.301837,
+       0.275775,
+       0.28104,
+       0.318972,
+       0.296415,
+       0.302192,
+       0.26459,
+       0.240475
+      ],
+      [
+       0.324872,
+       0.311578,
+       0.27605,
+       0.287332,
+       0.238468,
+       0.277333,
+       0.267657,
+       0.266463
+      ],
+      [
+       0.29896,
+       0.342425,
+       0.334585,
+       0.277082,
+       0.347069,
+       0.301436,
+       0.260935,
+       0.312092
+      ]
+     ],
+     "matches": 36,
+     "oversubscribed": true,
+     "speedup": 3.316220013529687,
+     "efficiency_pct": 41.45275016912109,
+     "comm_pct": 16.187230056720615,
+     "karp_flatt": 0.201769310814343
+    }
+   ]
+  },
+  {
+   "work_repeat": 4,
+   "candidates": 438,
+   "results": [
+    {
+     "ranks": 1,
+     "trials": 5,
+     "wall_s_all": [
+      4.078068,
+      4.283083,
+      3.853577,
+      4.054944,
+      4.320595
+     ],
+     "median_wall_s": 4.078068,
+     "median_compute_max_s": 4.074155,
+     "median_comm_s": 7.300000000000001e-05,
+     "median_load_imbalance": 1.0,
+     "median_end_to_end_incl_launch_s": 4.938053081999897,
+     "assigned_per_rank": [
+      438
+     ],
+     "rank_compute_s": [
+      4.074155
+     ],
+     "rank_compute_s_trials": [
+      [
+       4.074155
+      ],
+      [
+       4.27898
+      ],
+      [
+       3.847017
+      ],
+      [
+       4.050942
+      ],
+      [
+       4.315083
+      ]
+     ],
+     "matches": 36,
+     "oversubscribed": false,
+     "speedup": 1.0,
+     "efficiency_pct": 100.0,
+     "comm_pct": 0.001790063333912039,
+     "karp_flatt": null
+    },
+    {
+     "ranks": 2,
+     "trials": 5,
+     "wall_s_all": [
+      2.435727,
+      2.413003,
+      2.290149,
+      2.034632,
+      2.197652
+     ],
+     "median_wall_s": 2.290149,
+     "median_compute_max_s": 2.282707,
+     "median_comm_s": 0.063787,
+     "median_load_imbalance": 1.0135,
+     "median_end_to_end_incl_launch_s": 3.211873889000344,
+     "assigned_per_rank": [
+      219,
+      219
+     ],
+     "rank_compute_s": [
+      2.262808,
+      2.191511
+     ],
+     "rank_compute_s_trials": [
+      [
+       2.395033,
+       2.331386
+      ],
+      [
+       2.381421,
+       1.998858
+      ],
+      [
+       2.262808,
+       2.282707
+      ],
+      [
+       2.030307,
+       1.931987
+      ],
+      [
+       2.173178,
+       2.191511
+      ]
+     ],
+     "matches": 36,
+     "oversubscribed": false,
+     "speedup": 1.7806998583934932,
+     "efficiency_pct": 89.03499291967466,
+     "comm_pct": 2.7852772898182603,
+     "karp_flatt": 0.12315390523159486
+    },
+    {
+     "ranks": 4,
+     "trials": 5,
+     "wall_s_all": [
+      1.234879,
+      1.360622,
+      1.389705,
+      1.254594,
+      1.264768
+     ],
+     "median_wall_s": 1.264768,
+     "median_compute_max_s": 1.230268,
+     "median_comm_s": 0.20127,
+     "median_load_imbalance": 1.0827,
+     "median_end_to_end_incl_launch_s": 2.315763565000452,
+     "assigned_per_rank": [
+      110,
+      110,
+      109,
+      109
+     ],
+     "rank_compute_s": [
+      1.121459,
+      1.124701,
+      1.208012,
+      1.070736
+     ],
+     "rank_compute_s_trials": [
+      [
+       1.230268,
+       1.139248,
+       1.029166,
+       1.14632
+      ],
+      [
+       1.121459,
+       1.159135,
+       1.208012,
+       1.056308
+      ],
+      [
+       1.035888,
+       0.929146,
+       1.377666,
+       1.070736
+      ],
+      [
+       1.20959,
+       1.091728,
+       1.167564,
+       1.2052
+      ],
+      [
+       1.078951,
+       1.124701,
+       1.25824,
+       1.00218
+      ]
+     ],
+     "matches": 36,
+     "oversubscribed": false,
+     "speedup": 3.224360515130048,
+     "efficiency_pct": 80.60901287825119,
+     "comm_pct": 15.913590476672402,
+     "karp_flatt": 0.0801853557452532
+    },
+    {
+     "ranks": 8,
+     "trials": 5,
+     "wall_s_all": [
+      1.392368,
+      1.108265,
+      1.239796,
+      1.34737,
+      1.332184
+     ],
+     "median_wall_s": 1.332184,
+     "median_compute_max_s": 1.143223,
+     "median_comm_s": 0.20071899999999998,
+     "median_load_imbalance": 1.0955,
+     "median_end_to_end_incl_launch_s": 3.24416555300013,
+     "assigned_per_rank": [
+      55,
+      55,
+      55,
+      55,
+      55,
+      55,
+      54,
+      54
+     ],
+     "rank_compute_s": [
+      1.1241,
+      1.085459,
+      1.029472,
+      0.996971,
+      0.978397,
+      1.007369,
+      1.042313,
+      0.983932
+     ],
+     "rank_compute_s_trials": [
+      [
+       1.248963,
+       1.055918,
+       1.029472,
+       1.062993,
+       0.978397,
+       1.007369,
+       1.042313,
+       1.136136
+      ],
+      [
+       0.956016,
+       0.990158,
+       0.993987,
+       0.996971,
+       1.078608,
+       0.949297,
+       1.020418,
+       0.983932
+      ],
+      [
+       1.221341,
+       1.17601,
+       1.011247,
+       1.092358,
+       0.945799,
+       1.102162,
+       1.209071,
+       1.16063
+      ],
+      [
+       1.1241,
+       1.085459,
+       1.084208,
+       0.949969,
+       0.95291,
+       0.98932,
+       0.971813,
+       0.962553
+      ],
+      [
+       1.123546,
+       1.092416,
+       1.143223,
+       0.991044,
+       0.980467,
+       1.113041,
+       1.053813,
+       0.93381
+      ]
+     ],
+     "matches": 36,
+     "oversubscribed": true,
+     "speedup": 3.0611897455606734,
+     "efficiency_pct": 38.264871819508414,
+     "comm_pct": 15.066912678729064,
+     "karp_flatt": 0.2304804277767946
+    }
+   ]
+  }
+ ],
+ "timing_definition": "T = MPI_Wtime from job start (after MPI_Init) to the end of result assembly on rank 0: manifest load, MPI_Bcast, MPI_Scatterv, local compute, MPI_Gatherv, deduplication and the result-file write. 'end_to_end_incl_launch' additionally includes mpirun + Python interpreter start-up.",
+ "dataset_note": "Identical authorized candidate set and identical matching algorithm for every rank count.",
+ "caveat": "Measured on 4 CPU core(s). Rank counts above 4 are oversubscribed and cannot speed up compute. 'compute x4' repeats the per-candidate fingerprint 4 times to lengthen the compute phase relative to fixed costs; it changes the workload size, not the algorithm, and is reported alongside the as-shipped x1 run."
+}

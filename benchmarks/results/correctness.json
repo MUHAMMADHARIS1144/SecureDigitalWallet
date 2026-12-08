@@ -1,0 +1,94 @@
+{
+ "threshold": 60,
+ "decisions": 2628,
+ "sources_searched": 10,
+ "tp": 48,
+ "fn": 0,
+ "fp": 172,
+ "tn": 2408,
+ "recall_pct": 100.0,
+ "precision_pct": 21.82,
+ "fp_rate_pct": 6.67,
+ "false_negative_ids": [],
+ "theoretical_chance_collision_pct_balanced_64bit": 3.967,
+ "bands_true_false": {
+  "EXACT": {
+   "true": 6,
+   "false": 0
+  },
+  "STRONG": {
+   "true": 31,
+   "false": 0
+  },
+  "MODERATE": {
+   "true": 10,
+   "false": 0
+  },
+  "WEAK": {
+   "true": 1,
+   "false": 172
+  }
+ },
+ "per_case_recall": {
+  "EXACT_COPY": 100.0,
+  "NEAR_DUPLICATE_GENUINE": 100.0,
+  "NEAR_DUPLICATE_MANIPULATED": 100.0
+ },
+ "similarity_by_case": {
+  "EXACT_COPY": {
+   "n": 6,
+   "min": 100.0,
+   "mean": 100.0,
+   "max": 100.0
+  },
+  "NEAR_DUPLICATE_GENUINE": {
+   "n": 30,
+   "min": 71.875,
+   "mean": 94.48,
+   "max": 100.0
+  },
+  "NEAR_DUPLICATE_MANIPULATED": {
+   "n": 12,
+   "min": 78.125,
+   "mean": 91.15,
+   "max": 100.0
+  }
+ },
+ "no_match_case": {
+  "query": "synthetic scene absent from the corpus",
+  "matches_at_90pct": 0,
+  "matches_at_60pct": 35,
+  "note": "At the 60% rule an absent image still yields chance-collision false positives, which is exactly the false-positive behaviour reported above; at 90% the result is a clean no-match."
+ },
+ "metadata_cases_on_matches_seed1": {
+  "no_exif": 7,
+  "gps": 6,
+  "inconsistent": 10,
+  "clean": 13
+ },
+ "note": "Unavailable/offline sources are excluded from scope, so candidates planted there are neither hits nor misses.",
+ "deepfake_detector": {
+  "images": 240,
+  "manipulated": 48,
+  "genuine": 192,
+  "threshold": 50,
+  "auc": 0.8551,
+  "classification_counts": {
+   "LIKELY_MANIPULATED": 83,
+   "LIKELY_GENUINE": 133,
+   "UNCERTAIN": 24,
+   "UNSUPPORTED": 0
+  },
+  "decided": {
+   "tp": 37,
+   "fp": 46,
+   "tn": 128,
+   "fn": 5,
+   "accuracy_pct": 76.39
+  },
+  "mean_score_manipulated": 76.25,
+  "mean_score_genuine": 32.18,
+  "backend": "cpu-fallback",
+  "note": "Genuine class includes benign re-posts (rescale, recompress, crop, watermark, brightness) so re-encoding is not a cue. Synthetic data only; not evidence of real-world accuracy."
+ }
+}
