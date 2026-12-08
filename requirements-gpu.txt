@@ -1,0 +1,13 @@
+# SecureDigitalWallet - optional extras for an NVIDIA GPU lab machine.
+#
+# 1) Install the base stack first:   pip install -r requirements.txt
+# 2) Then install these extras:      pip install -r requirements-gpu.txt
+#
+# The PyPI `torch` wheel already ships the CUDA runtime libraries, but Numba
+# JIT-compiles our custom @cuda.jit kernel and needs libNVVM + ptxas from the
+# CUDA toolkit. These two wheels provide them without a system-wide CUDA install.
+#
+# Verify afterwards with:  python manage.py gpu-check
+
+nvidia-cuda-nvcc-cu12==12.6.85
+nvidia-cuda-nvrtc-cu12==12.6.77
