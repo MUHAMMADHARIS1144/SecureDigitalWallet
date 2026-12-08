@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block title %}Scanning…{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Scan in progress</h1><p class="muted">{{ scan['scan_uid'] }} · {{ scan['scan_mode'] }} · {{ scan['mpi_ranks'] }} MPI rank(s) · image {{ scan['original_name'] }}</p></div></div>
+<div class="card" id="progress-box" data-url="{{ url_for('views.scan_progress', uid=scan['scan_uid']) }}">
+<h2>Distributed search</h2><div class="bar big"><i id="pbar"></i></div>
+<p id="ptext" class="small muted">Starting MPI ranks…</p><div id="pranks"></div>
+<div id="perr" class="callout bad" hidden></div></div>
+<div class="card"><h2>Selected scope</h2>
+<p><b>Categories:</b> {{ scope.categories|join(', ') }}</p>
+<p><b>Searching {{ scope.source_ids|length }} source(s):</b></p><ul>{% for s in scope.sources %}<li>{{ s.name }} <span class="muted small">({{ s.category_label }})</span></li>{% endfor %}</ul>
+{% if scope.unavailable %}<div class="callout"><b>Unavailable — will not be searched:</b><ul>{% for u in scope.unavailable %}<li>{{ u.name }} — <i>{{ u.availability }}</i>: {{ u.reason }}</li>{% endfor %}</ul></div>{% endif %}
+<p class="small muted">{{ scope.coverage_label }}</p></div>
+{% endblock %}

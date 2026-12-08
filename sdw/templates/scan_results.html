@@ -1,0 +1,53 @@
+{% extends "base.html" %}{% block title %}Scan results{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Scan results</h1><p class="muted">{{ scan['scan_uid'] }} · {{ scan['scan_mode'] }} Scan · image <a href="{{ url_for('views.image_detail', uid=scan['image_uid']) }}">{{ scan['original_name'] }}</a> · {{ scan['started_at'] }}</p></div>
+<div class="row">{% if scan['status']=='COMPLETE' %}<form method="post" action="{{ url_for('views.evidence_generate', uid=scan['scan_uid']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit">Generate evidence package</button></form>{% endif %}</div></div>
+
+{% if scan['status']=='FAILED' %}<div class="callout bad"><b>Scan failed.</b> {{ scan['error_message'] }}</div>{% else %}
+<div class="grid g4">
+<div class="stat"><div class="l">Matches</div><div class="v">{{ scan['matches_found'] }}</div><div class="s">≥ {{ scan['similarity_threshold'] }}% or exact</div></div>
+<div class="stat"><div class="l">Candidates scanned</div><div class="v">{{ scan['candidates_scanned'] }}</div><div class="s">of {{ scan['candidates_total'] }} in scope</div></div>
+<div class="stat"><div class="l">Wall time</div><div class="v">{{ '%.2f'|format(scan['wall_time_s'] or 0) }}s</div><div class="s">{{ scan['mpi_ranks'] }} MPI rank(s)</div></div>
+<div class="stat"><div class="l">Load imbalance</div><div class="v">{{ info.timing.load_imbalance if info.timing else '—' }}</div><div class="s">max/mean rank compute (1.0 = ideal)</div></div></div>
+
+<div class="card"><h2>Scope searched</h2>
+<p><b>{{ scope.mode }}</b> · categories: {{ scope.categories|join(', ') }} · {{ scope.source_ids|length }} source(s) searched</p>
+<div class="grid g4">{% for c,n in by_cat.items() %}<div class="stat"><div class="l">{{ labels[c].split(' (')[0] }}</div><div class="v">{{ n }}</div><div class="s">match(es)</div></div>{% endfor %}</div>
+{% if unavailable %}<div class="callout"><b>Unavailable sources — recorded separately, NOT searched:</b>
+<ul>{% for u in unavailable %}<li><b>{{ u.name }}</b> <span class="muted">({{ u.category_label }})</span> <span class="badge b-warn">{{ u.availability }}</span> — {{ u.reason }}</li>{% endfor %}</ul>
+Absence of a match from these sources means nothing: they were never searched.</div>{% endif %}
+{% if info.inaccessible %}<div class="callout bad"><b>{{ info.inaccessible|length }} candidate object(s) could not be decoded</b> and were skipped.</div>{% endif %}
+<p class="small muted">{{ scope.coverage_label }}</p></div>
+
+<div class="card"><h2>Matches</h2>
+{% if not matches %}<div class="callout info"><b>No match.</b> No candidate in the searched scope met the qualification rule. This is recorded as a no-match result — it is <i>not</i> proof the image appears nowhere, because coverage is simulated and limited to the sources listed above.</div>
+{% else %}
+<p class="small muted">Deepfake likelihood is a <b>model output</b> from <b>{{ matches[0].model_name or 'n/a' }}</b>, not the percentage of manipulated pixels and not proof of authenticity. Classification threshold: <b>{{ df_threshold }}%</b>. Results within ±7.5 points of the threshold are reported as UNCERTAIN. The marker line below shows the threshold.</p>
+<div class="tablewrap"><table><thead><tr><th></th><th>Candidate / source</th><th>Similarity</th><th>Deepfake likelihood</th><th>Backend</th><th></th></tr></thead><tbody>
+{% for m in matches %}<tr>
+<td><img class="thumb sm" alt="candidate" src="{{ url_for('views.match_image', mid=m['id']) }}"></td>
+<td><b>{{ m['candidate_id'] }}</b> {% if m['exact_match'] %}<span class="badge b-bad">EXACT SHA-256</span>{% endif %}<br>
+<span class="small">{{ m['source_name'] }}</span><br><span class="small muted">{{ labels[m['source_category']].split(' (')[0] }}</span><br><span class="mono small muted">{{ m['source_url'] }}</span></td>
+<td><b>{{ '%.1f'|format(m['similarity']) }}%</b><br><span class="badge {{ 'b-bad' if m['band'] in ('EXACT','STRONG') else 'b-warn' if m['band']=='MODERATE' else 'b-grey' }}">{{ m['band'] }}</span><br><span class="small muted">Hamming {{ m['hamming_distance'] }}/64</span></td>
+<td>{% if m['likelihood'] is not none %}<b>{{ '%.1f'|format(m['likelihood']) }}%</b>
+<span class="badge {{ 'b-bad' if m['classification']=='LIKELY_MANIPULATED' else 'b-ok' if m['classification']=='LIKELY_GENUINE' else 'b-warn' }}">{{ m['classification'].replace('_',' ') }}</span>
+<div class="meter"><span class="tick" data-left="{{ m['threshold_used'] }}"></span><span class="pt" data-left="{{ m['likelihood'] }}"></span></div>
+{% elif m['classification'] %}<span class="badge b-grey">{{ m['classification'] }}</span>{% else %}<span class="muted">not analysed</span>{% endif %}</td>
+<td class="small">{{ m['compute_backend'] or '—' }}<br><span class="muted">{{ m['preprocess_backend'] or '' }}</span></td>
+<td><a class="btn sec sm" href="{{ url_for('views.match_detail', mid=m['id']) }}">Details</a></td></tr>{% endfor %}</tbody></table></div>{% endif %}</div>
+
+<div class="card"><h2>MPI rank workload</h2>
+<div class="tablewrap"><table><thead><tr><th>Rank</th><th>Host</th><th>Candidates</th><th>Compute</th><th>Load</th><th>Bcast</th><th>Scatterv</th><th>Gatherv</th></tr></thead><tbody>
+{% set mx = (info.rank_stats|map(attribute='compute_s')|max) if info.rank_stats else 1 %}
+{% for r in info.rank_stats or [] %}<tr><td>{{ r.rank }}</td><td class="small">{{ r.hostname }}</td><td>{{ r.assigned }}</td><td>{{ '%.4f'|format(r.compute_s) }} s</td>
+<td><div class="bar"><i data-width="{{ (100*r.compute_s/mx) if mx else 0 }}"></i></div></td>
+<td class="small">{{ '%.3f'|format(r.bcast_s*1000) }} ms</td><td class="small">{{ '%.3f'|format(r.scatter_s*1000) }} ms</td><td class="small">{{ '%.3f'|format(r.gather_s*1000) }} ms</td></tr>{% endfor %}</tbody></table></div>
+<p class="small muted">Rank 0 broadcasts the query fingerprint (MPI_Bcast), scatters candidate partitions (MPI_Scatterv) and gathers result rows (MPI_Gatherv). Timings use MPI_Wtime. {{ info.mpi_library }}</p>
+{% if info.duplicates_collapsed %}<p class="small muted">{{ info.duplicates_collapsed }} duplicate sighting(s) of identical content were collapsed into their first match.</p>{% endif %}</div>
+
+{% if info.detection %}<div class="card"><h2>Deepfake detection execution</h2>
+<p>Backend: <b>{{ info.detection.backend or 'not run' }}</b> · analysed {{ info.detection.analysed }} image(s){% if info.detection.error %}<br><span class="badge b-bad">error</span> {{ info.detection.error }}{% endif %}</p>
+{% if info.detection.backend=='cpu-fallback' %}<div class="callout"><b>No NVIDIA GPU was available.</b> Preprocessing used the verified NumPy twin of the CUDA kernels and inference ran on the CPU. Scores are identical to the GPU path; timings are CPU timings. See the <a href="{{ url_for('views.system') }}">System</a> page.</div>{% endif %}</div>{% endif %}
+
+{% if bundles %}<div class="card"><h2>Evidence packages</h2><ul>{% for b in bundles %}<li><a href="{{ url_for('views.evidence_view', uid=b['bundle_uid']) }}">{{ b['bundle_uid'] }}</a> · {{ b['generated_at'] }} · NCCIA: {{ b['nccia_status'] }}</li>{% endfor %}</ul></div>{% endif %}
+{% endif %}{% endblock %}

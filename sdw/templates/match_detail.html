@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% block title %}{{ m['candidate_id'] }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>{{ m['candidate_id'] }}</h1><p class="muted">Match in scan <a href="{{ url_for('views.scan_view', uid=m['scan_uid']) }}">{{ m['scan_uid'] }}</a></p></div></div>
+<div class="card"><div class="compare">
+<figure><img alt="Your registered image" src="{{ url_for('views.image_thumb', uid=m['image_uid']) }}"><figcaption>Your image · {{ m['original_name'] }}</figcaption></figure>
+<figure><img alt="Matched candidate" src="{{ url_for('views.match_image', mid=m['id']) }}"><figcaption>Candidate from {{ m['source_name'] }}</figcaption></figure></div></div>
+<div class="grid g2">
+<div class="card"><h2>Match</h2><dl class="kv">
+<dt>Similarity</dt><dd><b>{{ '%.2f'|format(m['similarity']) }}%</b> <span class="badge b-info">{{ band }}</span> (Hamming {{ m['hamming_distance'] }}/64)</dd>
+<dt>Exact SHA-256</dt><dd>{{ 'YES — byte-identical' if m['exact_match'] else 'no' }}</dd>
+<dt>Source</dt><dd>{{ m['source_name'] }}<br><span class="muted small">{{ m['source_category'] }}</span></dd>
+<dt>URL / dataset ID</dt><dd class="mono small">{{ m['source_url'] }}</dd><dt>Post reference</dt><dd class="mono small">{{ m['post_reference'] }}</dd>
+<dt>Collected</dt><dd>{{ m['collected_at'] }}</dd><dt>Computed by rank</dt><dd>{{ m['computed_by_rank'] }}</dd>
+<dt>Candidate SHA-256</dt><dd class="hash">{{ m['candidate_sha256'] }}</dd><dt>Candidate pHash</dt><dd class="hash">{{ m['candidate_phash'] }}</dd>
+<dt>Your pHash</dt><dd class="hash">{{ m['q_phash'] }}</dd></dl>
+<div class="callout">A ≥60% score is a project rule, not an identity match. Two unrelated images reach 60% by chance about 4% of the time for a 64-bit hash.</div></div>
+<div class="card"><h2>Deepfake analysis</h2>
+{% if m['likelihood'] is not none %}<dl class="kv"><dt>Likelihood</dt><dd><b>{{ '%.1f'|format(m['likelihood']) }}%</b> — {{ m['classification'].replace('_',' ') }}</dd>
+<dt>Model</dt><dd>{{ m['model_name'] }} v{{ m['model_version'] }}</dd><dt>Threshold</dt><dd>{{ m['threshold_used'] }}%</dd>
+<dt>Inference backend</dt><dd>{{ m['compute_backend'] }}{% if m['device_name'] %} · {{ m['device_name'] }}{% endif %}</dd>
+<dt>Preprocessing</dt><dd>{{ m['preprocess_backend'] }}</dd>
+<dt>Per-image timing</dt><dd class="small">preprocess {{ m['preprocess_ms'] }} ms · inference {{ m['inference_ms'] }} ms · H→D {{ m['h2d_ms'] }} ms · D→H {{ m['d2h_ms'] }} ms</dd></dl>
+{% else %}<p><span class="badge b-grey">{{ m['classification'] or 'NOT ANALYSED' }}</span></p><p class="muted">{{ m['det_notes'] }}</p>{% endif %}
+<div class="callout">The score is a model output, not a measurement of the percentage of manipulated pixels, and a low score is not proof of authenticity.</div></div></div>
+<div class="card"><h2>Metadata forensics</h2>
+<dl class="kv"><dt>EXIF present</dt><dd>{{ 'yes' if exif.has_exif else 'NO — no EXIF in this file' }}</dd>
+<dt>Camera</dt><dd>{{ exif.camera_make or '—' }} {{ exif.camera_model or '' }}</dd><dt>Software</dt><dd>{{ exif.software or '—' }}</dd>
+<dt>Captured</dt><dd>{{ exif.datetime_original or '—' }}</dd><dt>Modified</dt><dd>{{ exif.datetime_modified or '—' }}</dd>
+<dt>Editing software</dt><dd>{{ 'detected' if exif.editing_software_detected else 'not detected' }}</dd><dt>GPS</dt><dd>{{ gps_summary }}</dd></dl>
+{% if exif.flags %}<div class="flagrow">{% for f in exif.flags %}<span class="badge b-warn">{{ f }}</span>{% endfor %}</div>{% endif %}
+<p class="small muted">Metadata cannot establish uploader identity or current location. No attempt is made to deanonymise or track anyone.</p></div>
+{% endblock %}

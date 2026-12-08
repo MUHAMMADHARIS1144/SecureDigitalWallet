@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Hash-linked audit log</h1><p class="muted">Each record stores the previous record's SHA-256 and its own, so editing history breaks the chain.</p></div>
+<form method="post" action="{{ url_for('views.audit_demo') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sec" type="submit">Run tamper demonstration</button></form></div>
+{% if report.valid %}<div class="callout ok"><b>Chain intact.</b> All {{ report.record_count }} records verified. Head hash <span class="hash">{{ report.head_hash }}</span></div>
+{% else %}<div class="callout bad"><b>CHAIN BROKEN — {{ report.breaks|length }} failure(s) detected.</b><ul>{% for b in report.breaks %}<li>Record <b>{{ b.record_id }}</b> ({{ b.action }}): <b>{{ b.kind }}</b> — {{ b.detail }}</li>{% endfor %}</ul></div>{% endif %}
+
+{% if demo %}<div class="card"><h2>Tamper demonstration</h2>
+{% if demo.ok %}<p class="small muted">Run on an in-memory <b>copy</b> of the chain. Your real log was not modified.</p>
+<table><thead><tr><th>Step</th><th>Result</th></tr></thead><tbody>
+<tr><td>1. Verify copy as-is ({{ demo.records }} records)</td><td><span class="badge {{ 'b-ok' if demo.before.valid else 'b-bad' }}">{{ 'INTACT' if demo.before.valid else 'BROKEN' }}</span></td></tr>
+<tr><td>2. Edit record <b>{{ demo.target_record_id }}</b> ({{ demo.target_action }}) payload in the copy</td><td><span class="small muted">before</span> <span class="hash">{{ demo.payload_before }}</span><br><span class="small muted">after</span> <span class="hash">{{ demo.payload_after }}</span></td></tr>
+<tr><td>3. Verify again</td><td><span class="badge {{ 'b-bad' if not demo.after_modify.valid else 'b-ok' }}">{{ 'TAMPERING DETECTED at record ' ~ demo.after_modify.first_break_id if not demo.after_modify.valid else 'not detected' }}</span></td></tr>
+<tr><td>4. Delete record {{ demo.deleted_record_id }} from the copy and verify</td><td><span class="badge {{ 'b-bad' if not demo.after_delete.valid else 'b-ok' }}">{{ 'DELETION DETECTED (' ~ demo.after_delete.breaks|map(attribute='kind')|unique|join(', ') ~ ')' if not demo.after_delete.valid else 'not detected' }}</span></td></tr></tbody></table>
+{% else %}<div class="callout">{{ demo.error }}</div>{% endif %}</div>{% endif %}
+
+<div class="card"><h2>Your records</h2><p class="small muted">Verification covers all {{ report.record_count }} records in the chain; records belonging to other accounts are hidden from this list.</p>
+<div class="tablewrap"><table><thead><tr><th>#</th><th>Recorded (UTC)</th><th>Actor</th><th>Action</th><th>Subject</th><th>prev_hash</th><th>record_hash</th></tr></thead><tbody>
+{% for r in rows %}<tr class="{{ 'bad' if r['id'] in break_ids }}"><td>{{ r['id'] }}</td><td class="small">{{ r['recorded_at'][:19] }}</td><td>{{ r['actor'] }}</td><td>{{ r['action'] }}</td><td class="small mono">{{ r['subject'] or '' }}</td>
+<td class="hash">{{ r['prev_hash'][:16] }}…</td><td class="hash">{{ r['record_hash'][:16] }}…</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

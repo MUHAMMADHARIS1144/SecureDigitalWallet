@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}System{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>System &amp; execution evidence</h1><p class="muted">What this machine actually ran — no figures are inferred.</p></div></div>
+<div class="grid g2">
+<div class="card"><h2>MPI</h2><dl class="kv"><dt>mpirun</dt><dd>{{ 'found' if mpi_ok else 'NOT FOUND' }}</dd><dt>Library</dt><dd class="small">{{ mpi_lib }}</dd>
+<dt>Calls used</dt><dd>MPI_Bcast, MPI_Scatterv, MPI_Gatherv, MPI_Send/Recv, MPI_Barrier, MPI_Wtime</dd></dl></div>
+<div class="card"><h2>GPU / CUDA</h2>
+<dl class="kv"><dt>NVIDIA GPU</dt><dd>{% if gpu.available and not gpu.simulated %}<span class="badge b-ok">available</span> {{ gpu.name }}{% elif gpu.simulated %}<span class="badge b-warn">simulator</span>{% else %}<span class="badge b-bad">not available</span>{% endif %}</dd>
+<dt>PyTorch</dt><dd>{{ torch_ver }} (CUDA build {{ torch_cuda_build }}, <code>cuda.is_available()</code> = {{ torch_cuda }})</dd>
+{% if gpu.available and not gpu.simulated %}<dt>Compute capability</dt><dd>{{ gpu.compute_capability }}</dd><dt>SMs</dt><dd>{{ gpu.multiprocessors }}</dd><dt>Memory</dt><dd>{{ gpu.memory_total_mib }} MiB</dd>{% endif %}</dl>
+{% if not (gpu.available and not gpu.simulated) %}<div class="callout bad"><b>No NVIDIA GPU is visible to this process.</b> CPU-only inference does not satisfy the assignment's CUDA requirement, so GPU execution and GPU timings are <b>not</b> claimed. The kernels are implemented, compile to PTX and are verified against CPU twins; running on a GPU needs only a CUDA machine. {{ gpu.note }}</div>{% endif %}</div></div>
+<div class="card"><h2>CUDA kernels &amp; launch configuration</h2><div class="tablewrap"><table><thead><tr><th>Kernel</th><th>Role</th><th>Grid</th><th>Block</th><th>Thread mapping</th></tr></thead><tbody>
+<tr><td class="mono">resize_normalize_kernel</td><td>bilinear resize + mean/std normalise → CHW</td><td>{{ grid_resize[0] }}×{{ grid_resize[1] }}</td><td>{{ block[0] }}×{{ block[1] }} = {{ block[0]*block[1] }}</td><td>1 thread = 1 output pixel (3 channels)</td></tr>
+<tr><td class="mono">highpass_residual_kernel</td><td>3×3 Laplacian residual of luminance</td><td>⌈W/16⌉×⌈H/16⌉</td><td>{{ block[0] }}×{{ block[1] }}</td><td>1 thread = 1 pixel</td></tr>
+<tr><td class="mono">block_residual_var_kernel</td><td>per-cell variance, shared-memory tree reduction</td><td>{{ grid_map[0] }}×{{ grid_map[1] }}</td><td>{{ block_reduce[0] }}×{{ block_reduce[1] }}</td><td>1 CUDA block = 1 grid cell; 8 reduction steps</td></tr></tbody></table></div>
+<p class="small muted">Transfers: <code>cuda.to_device</code> (host→device), kernel launch, <code>cuda.synchronize()</code>, then <code>copy_to_host</code> (device→host) — each timed separately. CUDA C reference: <code>sdw_cuda/preprocess_kernels.cuh</code>.</p></div>
+<div class="card"><h2>Deepfake classifier provenance</h2>
+{% if prov %}<dl class="kv"><dt>Model</dt><dd>{{ prov.model_name }} v{{ prov.model_version }} · {{ '{:,}'.format(prov.parameters) }} parameters</dd>
+<dt>Architecture</dt><dd>{{ prov.architecture }}</dd><dt>Provenance</dt><dd>{{ prov.provenance }}</dd>
+<dt>Trained on</dt><dd>{{ prov.trained_on_device }} · {{ prov.train_seconds }} s · {{ prov.framework }}</dd>
+<dt>Held-out test</dt><dd>accuracy {{ prov.metrics.test.accuracy }}% · precision {{ prov.metrics.test.precision }}% · recall {{ prov.metrics.test.recall }}% (n={{ prov.metrics.test.n }}, synthetic data)</dd>
+<dt>Input</dt><dd class="small">{{ prov.input_requirements.inputs.x.shape }} RGB + {{ prov.input_requirements.inputs.fmap.shape }} forensic map</dd></dl>
+<ul class="small">{% for l in prov.limitations %}<li>{{ l }}</li>{% endfor %}</ul>
+{% else %}<div class="callout bad">No trained weights found. Run <code>python manage.py train-detector</code>.</div>{% endif %}</div>
+<div class="card"><h2>Corpus</h2>{% if corpus.available %}<p class="small">{{ corpus.notice }}</p><p class="small muted">Seed {{ corpus.seed }} · {{ corpus.counts.candidates }} candidates · {{ corpus.counts.by_ground_truth }}</p>{% else %}<span class="muted">Not built.</span>{% endif %}</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Create account{% endblock %}
+{% block content %}<div class="authwrap card"><h1>Create account</h1>
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label for="username">Username</label><input id="username" name="username" type="text" required minlength="3" maxlength="32" autocomplete="username">
+<label for="email">Email <span class="muted">(optional)</span></label><input id="email" name="email" type="email" autocomplete="email">
+<label for="password">Password</label><input id="password" name="password" type="password" required minlength="10" autocomplete="new-password">
+<p class="small muted">At least 10 characters, mixing three of: lowercase, uppercase, digits, symbols. Stored as a salted scrypt hash.</p>
+<label for="confirm">Confirm password</label><input id="confirm" name="confirm" type="password" required autocomplete="new-password">
+<p><button class="btn" type="submit">Create account</button></p></form>
+<p class="small muted">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a>.</p></div>{% endblock %}

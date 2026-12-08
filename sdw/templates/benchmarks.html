@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block title %}Benchmarks{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>PDC performance evaluation</h1><p class="muted">Measured results from <code>python manage.py benchmark</code>. Nothing here is estimated.</p></div></div>
+{% if not mpi and not gpu and not corr %}<div class="callout">No benchmark results yet. Run <code>python manage.py benchmark</code> and refresh.</div>{% endif %}
+{% if mpi %}<div class="card"><h2>MPI strong scaling</h2>
+<p class="small muted">{{ mpi.environment.cpu_count }} logical CPU(s) · {{ mpi.workload.candidates }} candidates · work repeat ×{{ mpi.workload.work_repeat }} · {{ mpi.trials }} trials, median reported · {{ mpi.environment.mpi_library }}</p>
+<div class="tablewrap"><table><thead><tr><th>Ranks p</th><th>Median wall T<sub>p</sub></th><th>Speedup S=T<sub>1</sub>/T<sub>p</sub></th><th>Efficiency E</th><th>Compute (slowest rank)</th><th>Comm. overhead</th><th>Load imbalance</th></tr></thead><tbody>
+{% for r in mpi.results %}<tr><td>{{ r.ranks }}</td><td>{{ '%.4f'|format(r.median_wall_s) }} s</td><td><b>{{ '%.2f'|format(r.speedup) }}×</b></td><td>{{ '%.1f'|format(r.efficiency_pct) }}%</td><td>{{ '%.4f'|format(r.median_compute_max_s) }} s</td><td>{{ '%.4f'|format(r.median_comm_s) }} s ({{ '%.1f'|format(r.comm_pct) }}%)</td><td>{{ '%.3f'|format(r.median_load_imbalance) }}</td></tr>{% endfor %}</tbody></table></div>
+{% if mpi.caveat %}<div class="callout">{{ mpi.caveat }}</div>{% endif %}</div>{% endif %}
+{% if gpu %}<div class="card"><h2>CPU vs CUDA preprocessing / inference</h2>
+{% if gpu.cuda %}<p>Measured on {{ gpu.device_report.name }}.</p>{% else %}<div class="callout bad"><b>No GPU timings.</b> {{ gpu.note }}</div>{% endif %}
+<div class="tablewrap"><table><thead><tr><th>Path</th><th>Preprocess</th><th>Inference</th><th>H→D</th><th>D→H</th><th>Total</th><th>Per image</th></tr></thead><tbody>
+<tr><td>CPU (NumPy twin + CPU inference)</td><td>{{ gpu.cpu.preprocess_ms }} ms</td><td>{{ gpu.cpu.inference_ms }} ms</td><td>n/a</td><td>n/a</td><td>{{ gpu.cpu.total_ms }} ms</td><td>{{ gpu.cpu.per_image_ms }} ms</td></tr>
+{% if gpu.cuda %}<tr><td>CUDA</td><td>{{ gpu.cuda.preprocess_ms }} ms</td><td>{{ gpu.cuda.inference_ms }} ms</td><td>{{ gpu.cuda.h2d_ms }} ms</td><td>{{ gpu.cuda.d2h_ms }} ms</td><td>{{ gpu.cuda.total_ms }} ms</td><td>{{ gpu.cuda.per_image_ms }} ms</td></tr>{% endif %}</tbody></table></div></div>{% endif %}
+{% if corr %}<div class="card"><h2>Correctness at the {{ corr.threshold }}% rule</h2>
+<p class="small muted">{{ corr.decisions }} (protected image × candidate) decisions over {{ corr.sources_searched }} searched sources.</p>
+<div class="grid g4"><div class="stat"><div class="l">Recall</div><div class="v">{{ corr.recall_pct }}%</div><div class="s">TP {{ corr.tp }} / FN {{ corr.fn }}</div></div>
+<div class="stat"><div class="l">Precision</div><div class="v">{{ corr.precision_pct }}%</div><div class="s">FP {{ corr.fp }}</div></div>
+<div class="stat"><div class="l">False-positive rate</div><div class="v">{{ corr.fp_rate_pct }}%</div><div class="s">theory ≈ 3.97% (balanced hashes)</div></div>
+<div class="stat"><div class="l">False negatives</div><div class="v">{{ corr.fn }}</div></div></div></div>{% endif %}
+{% set gtitles = {'mpi_scaling.png': 'Speedup and parallel efficiency', 'communication.png': 'Communication overhead', 'load_balance.png': 'Load balance across ranks', 'cuda_vs_cpu.png': 'CPU vs CUDA'} %}{% for gname in graphs %}<div class="card"><h3>{{ gtitles.get(gname, gname) }}</h3><img alt="{{ gname }}" src="{{ url_for('views.benchmark_graph', name=gname) }}" class="compare-img"></div>{% endfor %}
+{% endblock %}

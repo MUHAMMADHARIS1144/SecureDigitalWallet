@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}{{ img['original_name'] }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>{{ img['original_name'] }}</h1><p class="muted">{{ img['image_uid'] }} · registered {{ img['registered_at'] }}</p></div>
+<a class="btn" href="{{ url_for('views.scan_new', image=img['image_uid']) }}">Scan this image</a></div>
+<div class="grid g2">
+<div class="card"><img class="thumb" alt="Thumbnail" src="{{ url_for('views.image_thumb', uid=img['image_uid']) }}">
+<div class="row"><form method="post" action="{{ url_for('views.image_verify', uid=img['image_uid']) }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ok sm" type="submit">Verify original hash</button></form>
+<a class="btn sec sm" href="{{ url_for('views.image_download', uid=img['image_uid']) }}">Download original</a>
+<form method="post" action="{{ url_for('views.image_delete', uid=img['image_uid']) }}" class="inline" data-confirm="Permanently delete this image, its scans and evidence packages? This cannot be undone."><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn danger sm" type="submit">Delete permanently</button></form></div></div>
+<div class="card"><h2>Fingerprints</h2><dl class="kv">
+<dt>SHA-256 (exact)</dt><dd class="hash">{{ img['sha256'] }}</dd>
+<dt>Perceptual hash</dt><dd class="hash">{{ img['phash'] }} <span class="muted">(64-bit DCT)</span></dd>
+<dt>Format</dt><dd>{{ img['pillow_format'] }} · {{ img['mode'] }}</dd>
+<dt>Dimensions</dt><dd>{{ img['width'] }} × {{ img['height'] }} px</dd>
+<dt>Size</dt><dd>{{ '{:,}'.format(img['size_bytes']) }} bytes</dd>
+<dt>Storage</dt><dd><span class="badge b-ok">Encrypted at rest</span> Fernet (AES-128-CBC + HMAC-SHA256)</dd></dl></div></div>
+<div class="card"><h2>Embedded metadata (EXIF)</h2>
+{% if exif.has_exif %}<dl class="kv"><dt>Camera</dt><dd>{{ exif.camera_make or '—' }} {{ exif.camera_model or '' }}</dd>
+<dt>Software</dt><dd>{{ exif.software or '—' }}</dd><dt>Captured</dt><dd>{{ exif.datetime_original or '—' }}</dd>
+<dt>GPS</dt><dd>{{ 'GPS tags present (coordinates withheld in this view)' if exif.gps_present else 'No GPS tags present' }}</dd></dl>
+{% else %}<p class="muted">No EXIF metadata present in this image.</p>{% endif %}
+{% if exif.flags %}<div class="flagrow">{% for f in exif.flags %}<span class="badge b-warn">{{ f }}</span>{% endfor %}</div>{% endif %}</div>
+<div class="card"><h2>Scans of this image</h2>{% if scans %}<div class="tablewrap"><table><thead><tr><th>Scan</th><th>Mode</th><th>Status</th><th>Matches</th></tr></thead><tbody>{% for s in scans %}
+<tr><td><a href="{{ url_for('views.scan_view', uid=s['scan_uid']) }}">{{ s['scan_uid'] }}</a></td><td>{{ s['scan_mode'] }}</td><td>{{ s['status'] }}</td><td>{{ s['matches_found'] }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<span class="muted">None yet.</span>{% endif %}</div>
+{% endblock %}

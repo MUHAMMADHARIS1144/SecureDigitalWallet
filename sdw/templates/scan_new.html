@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block title %}New scan{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>New scan</h1><p class="muted">Search authorized sources for exact and visually similar copies of one of your images.</p></div></div>
+{% if not corpus.available %}<div class="callout bad"><b>Corpus not built.</b> Run <code>python manage.py build-corpus</code> first.</div>{% endif %}
+{% if not mpi_ok %}<div class="callout bad"><b>mpirun not found.</b> Install OpenMPI (<code>sudo apt-get install -y openmpi-bin libopenmpi-dev</code>).</div>{% endif %}
+<form method="post" action="{{ url_for('views.scan_start') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="card"><h2>1 · Image</h2>
+<label for="image_uid">Image to protect</label>
+<select id="image_uid" name="image_uid">{% for im in images %}<option value="{{ im['image_uid'] }}" {{ 'selected' if im['image_uid']==selected }}>{{ im['original_name'] }} — {{ im['image_uid'] }}</option>{% endfor %}</select></div>
+
+<div class="card"><h2>2 · Scope</h2>
+<div class="modes">
+<label class="mode"><input type="radio" name="mode" value="GENERAL" checked><b>General Scan</b><br><span class="small muted">Default broad scan: all four categories — surface web, social media, deep web, dark web.</span></label>
+<label class="mode"><input type="radio" name="mode" value="CUSTOM"><b>Custom Scan</b><br><span class="small muted">Restrict MPI workers to the platforms, repositories or sites you choose.</span></label></div>
+<div id="custom-panel" hidden>
+<p class="small muted">Tick the sources to include. Offline or restricted sources can be selected but will be reported as <b>unavailable</b> and skipped. Anything outside this registry is rejected.</p>
+{% for cat, srcs in grouped.items() %}<div class="cat"><h4>{{ labels[cat] }}<button type="button" class="btn sec sm" data-cat-toggle="{{ cat }}">Toggle all</button></h4>
+{% for s in srcs %}<label class="src {{ '' if s.is_available else 'off' }}"><input type="checkbox" name="source_ids" value="{{ s.source_id }}" data-cat="{{ cat }}">
+<span><b>{{ s.name }}</b> {% if not s.is_available %}<span class="badge b-warn">{{ s.availability }}</span>{% endif %}<br><span class="small muted">{{ s.note }}</span></span></label>{% endfor %}</div>{% endfor %}
+</div></div>
+
+<div class="card"><h2>3 · Parameters</h2><div class="grid g3">
+<div><label for="ranks">MPI ranks</label><select id="ranks" name="ranks">{% for r in rank_choices %}<option value="{{ r }}" {{ 'selected' if r==default_ranks }}>{{ r }}</option>{% endfor %}</select></div>
+<div><label for="similarity_threshold">Similarity threshold (%)</label><input id="similarity_threshold" type="number" name="similarity_threshold" min="0" max="100" value="{{ sim_default }}"></div>
+<div><label for="deepfake_threshold">Deepfake threshold (%)</label><input id="deepfake_threshold" type="number" name="deepfake_threshold" min="0" max="100" value="{{ df_default }}"></div></div>
+<p class="small muted">Qualifying rule: exact SHA-256 match <b>or</b> perceptual similarity ≥ threshold (project default 60%). This is a project rule, not a validated identity match.</p></div>
+<button class="btn" type="submit" {{ '' if corpus.available and mpi_ok else 'disabled' }}>Start scan</button>
+</form>{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% block title %}Evidence {{ b['bundle_uid'] }}{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Evidence package</h1><p class="muted">{{ b['bundle_uid'] }} · scan <a href="{{ url_for('views.scan_view', uid=b['scan_uid']) }}">{{ b['scan_uid'] }}</a> · generated {{ b['generated_at'] }}</p></div>
+<a class="btn" href="{{ url_for('views.evidence_download', uid=b['bundle_uid']) }}">Download PDF</a></div>
+<div class="grid g3"><div class="stat"><div class="l">Matched items</div><div class="v">{{ b['match_count'] }}</div></div>
+<div class="stat"><div class="l">Audit chain</div><div class="v">{{ 'Intact' if meta.chain_valid else 'BROKEN' if meta.chain_valid is defined else '—' }}</div><div class="s">at generation time</div></div>
+<div class="stat"><div class="l">Contains GPS</div><div class="v">{{ 'Yes' if meta.has_gps else 'No' }}</div><div class="s">{{ 'handle as sensitive' if meta.has_gps else 'no location tags' }}</div></div></div>
+<div class="card"><h2>Package integrity</h2><dl class="kv"><dt>PDF SHA-256</dt><dd class="hash">{{ b['pdf_sha256'] }}</dd></dl>
+<p class="small muted">The server re-hashes the PDF before every download and refuses to serve it if it no longer matches this value.</p>
+<p class="small">Contents: protected-image fingerprints, searched scope and unavailable sources, MPI execution evidence, every matched image with source URL, collection time, similarity, deepfake score and model limitations, EXIF forensics, and the hash-linked audit records.</p></div>
+
+<div class="card"><h2>Report to NCCIA</h2>
+{% if handoff %}
+<div class="callout ok"><b>Consent recorded — SIMULATED handoff complete.</b><br>Local reference <b class="mono">{{ handoff.reference }}</b> · {{ handoff.consent_recorded_at }}</div>
+<div class="callout bad"><b>Nothing was transmitted.</b> {{ handoff.transmission_note }}</div>
+<p><b>Next step (your action):</b> download the PDF above and file it yourself through the official channel of {{ handoff.agency }}:</p>
+<p><a class="btn" href="{{ handoff.portal_url }}" target="_blank" rel="noopener noreferrer">Open the official complaint portal ↗</a></p>
+<details><summary class="small">What you consented to</summary><div class="pre">{{ handoff.consent_statement }}</div></details>
+{% else %}
+<p>This application <b>never</b> submits a complaint for you. Review the package, give consent below, and you will then be directed to the official National Cyber Crime Investigation Agency channel to file it yourself. For this demonstration the submission step is simulated.</p>
+<form method="post" action="{{ url_for('views.nccia_report', uid=b['bundle_uid']) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<h3>Review &amp; consent</h3><div class="pre">{{ consent }}</div>
+<label class="src"><input type="checkbox" name="consent" value="yes" required> <span>I have reviewed the evidence package and agree to the statement above.</span></label>
+<p><button class="btn danger" type="submit">Report to NCCIA (simulated)</button></p></form>{% endif %}</div>
+{% endblock %}

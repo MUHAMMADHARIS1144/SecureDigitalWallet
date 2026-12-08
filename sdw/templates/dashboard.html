@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% block title %}Vault{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Your vault</h1><p class="muted">Welcome, {{ g.user['username'] }}. Use only synthetic or consented images.</p></div>
+<a class="btn" href="{{ url_for('views.scan_new') }}">New scan</a></div>
+
+<div class="grid g4">
+  <div class="stat"><div class="l">Registered images</div><div class="v">{{ images|length }}</div><div class="s">encrypted at rest</div></div>
+  <div class="stat"><div class="l">Scans run</div><div class="v">{{ scans|length }}{% if scans|length==8 %}+{% endif %}</div><div class="s">most recent shown below</div></div>
+  <div class="stat"><div class="l">Candidate corpus</div><div class="v">{{ corpus.counts.candidates if corpus.available else '—' }}</div><div class="s">{{ 'synthetic images' if corpus.available else 'not built yet' }}</div></div>
+  <div class="stat"><div class="l">MPI runtime</div><div class="v">{{ 'Ready' if mpi_ok else 'Missing' }}</div><div class="s">{{ 'mpirun found' if mpi_ok else 'install openmpi' }}</div></div>
+</div>
+
+{% if not corpus.available %}<div class="callout bad" ><b>Candidate corpus not built.</b> Run <code>python manage.py build-corpus</code> before scanning.</div>{% endif %}
+
+<div class="card"><h2>Register images</h2>
+<form method="post" action="{{ url_for('views.upload') }}" enctype="multipart/form-data">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label for="image">Choose one or more images (PNG, JPEG, BMP, WebP, TIFF · max 16&nbsp;MiB each)</label>
+<input id="image" type="file" name="image" accept=".png,.jpg,.jpeg,.bmp,.webp,.tif,.tiff,image/*" multiple required>
+<p class="small muted">Files are validated by content, hashed (SHA-256 + perceptual hash), then stored encrypted. The plaintext original is never written to disk.</p>
+<button class="btn" type="submit">Upload &amp; fingerprint</button></form></div>
+
+<h2>Registered images</h2>
+{% if images %}<div class="grid g4">{% for im in images %}
+<a class="card imgcard" href="{{ url_for('views.image_detail', uid=im['image_uid']) }}">
+<img class="thumb" alt="Thumbnail of {{ im['original_name'] }}" src="{{ url_for('views.image_thumb', uid=im['image_uid']) }}">
+<h3>{{ im['original_name'] }}</h3>
+<div class="small muted">{{ im['image_uid'] }} · {{ im['width'] }}×{{ im['height'] }}</div>
+<div class="hash">pHash {{ im['phash'] }}</div></a>{% endfor %}</div>
+{% else %}<div class="card muted">No images registered yet. Upload one above.</div>{% endif %}
+
+<h2>Recent scans</h2>
+<div class="card tablewrap">{% if scans %}<table><thead><tr><th>Scan</th><th>Image</th><th>Mode</th><th>Ranks</th><th>Status</th><th>Matches</th><th>Started</th></tr></thead><tbody>
+{% for s in scans %}<tr><td><a href="{{ url_for('views.scan_view', uid=s['scan_uid']) }}">{{ s['scan_uid'] }}</a></td>
+<td>{{ s['original_name'] }}</td><td>{{ s['scan_mode'] }}</td><td>{{ s['mpi_ranks'] }}</td>
+<td><span class="badge {{ 'b-ok' if s['status']=='COMPLETE' else 'b-bad' if s['status']=='FAILED' else 'b-info' }}">{{ s['status'] }}</span></td>
+<td>{{ s['matches_found'] }}</td><td class="small muted">{{ s['started_at'] }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<span class="muted">No scans yet.</span>{% endif %}</div>
+{% endblock %}
