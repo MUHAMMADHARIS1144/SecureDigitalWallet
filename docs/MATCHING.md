@@ -67,10 +67,30 @@ compute-bound than the 64-bit version.
 - The search covers the bundled simulated corpus only; there is no live web
   crawling.
 
+## Deep embeddings (experimental, not in the default matcher)
+
+`sdw/embeddings.py` computes DINOv2-small embeddings (384-d, cosine similarity,
+best of 8 orientations; CUDA if present, otherwise CPU at roughly 30-40 ms per
+image). Weights are downloaded on first use and are not stored in this
+repository; install with `requirements-embeddings.txt`.
+
+Measured on the same evaluation sets (`emb_*` figures from a one-off sweep, not
+yet part of `matcher_eval.py`):
+
+- **As a standalone gate it is not usable.** DINOv2 encodes *what the picture
+  shows*, not *which file it came from*. Unrelated images of similar scenes
+  score up to 97 % on the synthetic corpus (1,400+ false positives at a 60 %
+  threshold) and up to 93 % on natural photos. It is not trained for copy
+  detection (SSCD-style models are, but were not evaluated).
+- **As corroboration it helps a little.** Accepting a candidate when cosine
+  >= 70 % *and* at least 8 RANSAC inliers (below the 14 needed alone) recovered
+  3 more of the 84 synthetic positives (66/84, 3 false positives, unchanged) and
+  the 2 missed natural-photo positives (56/56, 0 false positives).
+  The gain is small, was tuned on the same data, and costs a neural-network
+  forward pass per candidate, so it is **not enabled** in scans.
+
 ## Not implemented
 
-Deep-embedding retrieval (e.g. DINOv2/CLIP/SSCD with an ANN index), face
-embeddings, invisible watermarking / C2PA provenance, and reverse-image-search
-APIs. They would raise recall on heavily edited copies. Pretrained weights are
-not bundled and could not be downloaded in the build environment, so none of
-them is claimed here.
+Face embeddings, invisible watermarking / C2PA provenance, copy-detection
+models (SSCD) with an ANN index, and reverse-image-search APIs. None of them
+is claimed here.

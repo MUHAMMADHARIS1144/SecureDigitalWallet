@@ -1,0 +1,4 @@
+# Optional: deep-embedding experiments (sdw/embeddings.py). Not needed to run the app.
+# Weights (facebook/dinov2-small) are downloaded from the Hugging Face hub on first use.
+torch
+transformers
