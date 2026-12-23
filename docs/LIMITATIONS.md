@@ -65,3 +65,10 @@ Single-node development server, SQLite, a single instance key file. Not hardened
 for internet exposure (no TLS termination, no rate limiting beyond login
 lockout, no multi-tenant key separation). Audit rows persist after image
 deletion by design (hashes only).
+
+## Matching
+
+See [MATCHING.md](MATCHING.md). The multi-stage matcher is far more precise than
+the 64-bit rule and finds flipped, rotated and cropped copies, but its
+thresholds were tuned on the evaluation data, the natural-photo evaluation is
+small, and heavily edited or regenerated copies are not detected.

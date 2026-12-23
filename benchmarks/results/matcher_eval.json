@@ -1,0 +1,389 @@
+{
+ "synthetic_protected_seeds": {
+  "positives": 84,
+  "negatives": 3696,
+  "methods": {
+   "classic 64-bit pHash >= 60%": {
+    "tp": 48,
+    "fn": 36,
+    "fp": 253,
+    "tn": 3443,
+    "recall_pct": 57.1,
+    "precision_pct": 15.9,
+    "fp_rate_pct": 6.845
+   },
+   "classic 64-bit pHash >= 75%": {
+    "tp": 38,
+    "fn": 46,
+    "fp": 0,
+    "tn": 3696,
+    "recall_pct": 45.2,
+    "precision_pct": 100.0,
+    "fp_rate_pct": 0.0
+   },
+   "hash ensemble only (2x256-bit, 8 orientations) >= 60%": {
+    "tp": 57,
+    "fn": 27,
+    "fp": 20,
+    "tn": 3676,
+    "recall_pct": 67.9,
+    "precision_pct": 74.0,
+    "fp_rate_pct": 0.541
+   },
+   "local features + RANSAC only": {
+    "tp": 23,
+    "fn": 61,
+    "fp": 0,
+    "tn": 3696,
+    "recall_pct": 27.4,
+    "precision_pct": 100.0,
+    "fp_rate_pct": 0.0
+   },
+   "multi-stage (geometric OR both hashes agree)": {
+    "tp": 63,
+    "fn": 21,
+    "fp": 3,
+    "tn": 3693,
+    "recall_pct": 75.0,
+    "precision_pct": 95.5,
+    "fp_rate_pct": 0.081
+   }
+  },
+  "recall_by_transform": {
+   "aspect_squeeze": {
+    "classic 64-bit pHash >= 60%": 100.0,
+    "classic 64-bit pHash >= 75%": 100.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 100.0,
+    "local features + RANSAC only": 0.0,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "center_crop": {
+    "classic 64-bit pHash >= 60%": 0.0,
+    "classic 64-bit pHash >= 75%": 0.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 0.0,
+    "local features + RANSAC only": 16.7,
+    "multi-stage (geometric OR both hashes agree)": 16.7
+   },
+   "contrast_boost": {
+    "classic 64-bit pHash >= 60%": 100.0,
+    "classic 64-bit pHash >= 75%": 100.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 100.0,
+    "local features + RANSAC only": 33.3,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "corner_crop": {
+    "classic 64-bit pHash >= 60%": 0.0,
+    "classic 64-bit pHash >= 75%": 0.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 0.0,
+    "local features + RANSAC only": 16.7,
+    "multi-stage (geometric OR both hashes agree)": 16.7
+   },
+   "degraded": {
+    "classic 64-bit pHash >= 60%": 100.0,
+    "classic 64-bit pHash >= 75%": 100.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 100.0,
+    "local features + RANSAC only": 16.7,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "grayscale": {
+    "classic 64-bit pHash >= 60%": 100.0,
+    "classic 64-bit pHash >= 75%": 100.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 100.0,
+    "local features + RANSAC only": 33.3,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "mirrored": {
+    "classic 64-bit pHash >= 60%": 0.0,
+    "classic 64-bit pHash >= 75%": 0.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 100.0,
+    "local features + RANSAC only": 33.3,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "mirrored_and_cropped": {
+    "classic 64-bit pHash >= 60%": 33.3,
+    "classic 64-bit pHash >= 75%": 0.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 0.0,
+    "local features + RANSAC only": 33.3,
+    "multi-stage (geometric OR both hashes agree)": 33.3
+   },
+   "overlay_sticker": {
+    "classic 64-bit pHash >= 60%": 100.0,
+    "classic 64-bit pHash >= 75%": 66.7,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 100.0,
+    "local features + RANSAC only": 33.3,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "rotated_180": {
+    "classic 64-bit pHash >= 60%": 0.0,
+    "classic 64-bit pHash >= 75%": 0.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 100.0,
+    "local features + RANSAC only": 33.3,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "rotated_90": {
+    "classic 64-bit pHash >= 60%": 0.0,
+    "classic 64-bit pHash >= 75%": 0.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 100.0,
+    "local features + RANSAC only": 33.3,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "screenshot": {
+    "classic 64-bit pHash >= 60%": 66.7,
+    "classic 64-bit pHash >= 75%": 16.7,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 16.7,
+    "local features + RANSAC only": 33.3,
+    "multi-stage (geometric OR both hashes agree)": 33.3
+   },
+   "sepia": {
+    "classic 64-bit pHash >= 60%": 100.0,
+    "classic 64-bit pHash >= 75%": 100.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 100.0,
+    "local features + RANSAC only": 33.3,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "tilted": {
+    "classic 64-bit pHash >= 60%": 100.0,
+    "classic 64-bit pHash >= 75%": 50.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 33.3,
+    "local features + RANSAC only": 33.3,
+    "multi-stage (geometric OR both hashes agree)": 50.0
+   }
+  },
+  "inliers": {
+   "positives": {
+    "min": 0,
+    "p10": 0.0,
+    "median": 7.0,
+    "max": 97
+   },
+   "negatives": {
+    "median": 0.0,
+    "p99": 4.0,
+    "max": 7
+   }
+  },
+  "query_keypoints": [
+   5,
+   41,
+   19,
+   13,
+   120,
+   6
+  ],
+  "timing_ms": {
+   "per_candidate_decision": 0.09,
+   "per_candidate_profile": 19.53
+  },
+  "thresholds": {
+   "MIN_INLIERS": 14,
+   "MIN_INLIER_FRACTION": 0.2,
+   "HASH_AGREE_THRESHOLD": 62.0
+  }
+ },
+ "natural_photo_windows": {
+  "positives": 56,
+  "negatives": 2352,
+  "methods": {
+   "classic 64-bit pHash >= 60%": {
+    "tp": 34,
+    "fn": 22,
+    "fp": 158,
+    "tn": 2194,
+    "recall_pct": 60.7,
+    "precision_pct": 17.7,
+    "fp_rate_pct": 6.718
+   },
+   "classic 64-bit pHash >= 75%": {
+    "tp": 24,
+    "fn": 32,
+    "fp": 2,
+    "tn": 2350,
+    "recall_pct": 42.9,
+    "precision_pct": 92.3,
+    "fp_rate_pct": 0.085
+   },
+   "hash ensemble only (2x256-bit, 8 orientations) >= 60%": {
+    "tp": 38,
+    "fn": 18,
+    "fp": 1,
+    "tn": 2351,
+    "recall_pct": 67.9,
+    "precision_pct": 97.4,
+    "fp_rate_pct": 0.043
+   },
+   "local features + RANSAC only": {
+    "tp": 54,
+    "fn": 2,
+    "fp": 0,
+    "tn": 2352,
+    "recall_pct": 96.4,
+    "precision_pct": 100.0,
+    "fp_rate_pct": 0.0
+   },
+   "multi-stage (geometric OR both hashes agree)": {
+    "tp": 54,
+    "fn": 2,
+    "fp": 0,
+    "tn": 2352,
+    "recall_pct": 96.4,
+    "precision_pct": 100.0,
+    "fp_rate_pct": 0.0
+   }
+  },
+  "recall_by_transform": {
+   "aspect_squeeze": {
+    "classic 64-bit pHash >= 60%": 100.0,
+    "classic 64-bit pHash >= 75%": 100.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 100.0,
+    "local features + RANSAC only": 100.0,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "center_crop": {
+    "classic 64-bit pHash >= 60%": 25.0,
+    "classic 64-bit pHash >= 75%": 0.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 0.0,
+    "local features + RANSAC only": 100.0,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "contrast_boost": {
+    "classic 64-bit pHash >= 60%": 100.0,
+    "classic 64-bit pHash >= 75%": 100.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 75.0,
+    "local features + RANSAC only": 100.0,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "corner_crop": {
+    "classic 64-bit pHash >= 60%": 25.0,
+    "classic 64-bit pHash >= 75%": 0.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 0.0,
+    "local features + RANSAC only": 50.0,
+    "multi-stage (geometric OR both hashes agree)": 50.0
+   },
+   "degraded": {
+    "classic 64-bit pHash >= 60%": 100.0,
+    "classic 64-bit pHash >= 75%": 100.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 100.0,
+    "local features + RANSAC only": 100.0,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "grayscale": {
+    "classic 64-bit pHash >= 60%": 100.0,
+    "classic 64-bit pHash >= 75%": 100.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 100.0,
+    "local features + RANSAC only": 100.0,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "mirrored": {
+    "classic 64-bit pHash >= 60%": 0.0,
+    "classic 64-bit pHash >= 75%": 0.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 100.0,
+    "local features + RANSAC only": 100.0,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "mirrored_and_cropped": {
+    "classic 64-bit pHash >= 60%": 0.0,
+    "classic 64-bit pHash >= 75%": 0.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 25.0,
+    "local features + RANSAC only": 100.0,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "overlay_sticker": {
+    "classic 64-bit pHash >= 60%": 100.0,
+    "classic 64-bit pHash >= 75%": 75.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 100.0,
+    "local features + RANSAC only": 100.0,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "rotated_180": {
+    "classic 64-bit pHash >= 60%": 0.0,
+    "classic 64-bit pHash >= 75%": 0.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 100.0,
+    "local features + RANSAC only": 100.0,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "rotated_90": {
+    "classic 64-bit pHash >= 60%": 0.0,
+    "classic 64-bit pHash >= 75%": 0.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 100.0,
+    "local features + RANSAC only": 100.0,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "screenshot": {
+    "classic 64-bit pHash >= 60%": 100.0,
+    "classic 64-bit pHash >= 75%": 0.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 25.0,
+    "local features + RANSAC only": 100.0,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "sepia": {
+    "classic 64-bit pHash >= 60%": 100.0,
+    "classic 64-bit pHash >= 75%": 100.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 100.0,
+    "local features + RANSAC only": 100.0,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   },
+   "tilted": {
+    "classic 64-bit pHash >= 60%": 100.0,
+    "classic 64-bit pHash >= 75%": 25.0,
+    "hash ensemble only (2x256-bit, 8 orientations) >= 60%": 25.0,
+    "local features + RANSAC only": 100.0,
+    "multi-stage (geometric OR both hashes agree)": 100.0
+   }
+  },
+  "inliers": {
+   "positives": {
+    "min": 10,
+    "p10": 32.5,
+    "median": 141.5,
+    "max": 436
+   },
+   "negatives": {
+    "median": 0.0,
+    "p99": 3.0,
+    "max": 5
+   }
+  },
+  "query_keypoints": [
+   500,
+   490,
+   265,
+   183
+  ],
+  "timing_ms": {
+   "per_candidate_decision": 0.86,
+   "per_candidate_profile": 22.58
+  },
+  "thresholds": {
+   "MIN_INLIERS": 14,
+   "MIN_INLIER_FRACTION": 0.2,
+   "HASH_AGREE_THRESHOLD": 62.0
+  }
+ },
+ "main_corpus_mild_edits": {
+  "positives": 48,
+  "negatives": 2580,
+  "methods": {
+   "classic60": {
+    "tp": 48,
+    "fn": 0,
+    "fp": 172,
+    "recall_pct": 100.0,
+    "precision_pct": 21.8
+   },
+   "classic75": {
+    "tp": 47,
+    "fn": 1,
+    "fp": 0,
+    "recall_pct": 97.9,
+    "precision_pct": 100.0
+   },
+   "multistage": {
+    "tp": 46,
+    "fn": 2,
+    "fp": 2,
+    "recall_pct": 95.8,
+    "precision_pct": 95.8
+   }
+  }
+ }
+}

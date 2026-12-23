@@ -104,6 +104,7 @@ def start_scan(user_id: int, username: str, image_row: Any,
                ranks: int | None = None,
                similarity_threshold: int | None = None,
                deepfake_threshold: int | None = None,
+               matcher: str = "multistage",
                db_path: str | None = None) -> dict[str, Any]:
     """Validate scope, create the scan row and launch MPI in the background.
 
@@ -146,6 +147,30 @@ def start_scan(user_id: int, username: str, image_row: Any,
 
     from sdw_mpi.protocol import JobSpec, write_job
 
+    # Multistage matching needs the query's derived profile (orientation
+    # hashes + SIFT descriptors). Only that derived data is written to the
+    # scan directory, never the decrypted image, and it is deleted afterwards.
+    profile_path = ""
+    if matcher == "multistage":
+        try:
+            from sdw import matching
+            from sdw.security import decrypt_from_vault
+            from sdw.config import VAULT_DIR
+            import io
+            from PIL import Image
+
+            raw = decrypt_from_vault(VAULT_DIR / image_row["vault_object"])
+            with Image.open(io.BytesIO(raw)) as im:
+                im.load()
+                profile = matching.QueryProfile.from_image(im)
+            profile_path = str(work_dir / "query_profile.npz")
+            Path(profile_path).write_bytes(matching.pack_query_profile(profile))
+        except Exception as exc:                       # noqa: BLE001
+            raise ScanError(
+                f"Could not prepare the query for multistage matching: {exc}") from exc
+    else:
+        matcher = "classic"
+
     write_job(JobSpec(
         scan_uid=scan_uid,
         query_sha256=image_row["sha256"],
@@ -156,6 +181,8 @@ def start_scan(user_id: int, username: str, image_row: Any,
         result_path=str(result_file),
         progress_dir=str(progress_dir),
         scan_mode=scope["mode"],
+        matcher=matcher,
+        query_profile_path=profile_path,
     ), job_file)
 
     conn = connect(db_path)
@@ -184,6 +211,7 @@ def start_scan(user_id: int, username: str, image_row: Any,
                                     u["source_id"] for u in scope["unavailable"]],
                                 "mpi_ranks": ranks,
                                 "similarity_threshold": sim_thr,
+                                "matcher": matcher,
                             })
     finally:
         conn.close()
@@ -260,10 +288,12 @@ def _run_scan_thread(scan_uid: str, scan_id: int, user_id: int, username: str,
                 text=True, timeout=MPI_TIMEOUT_SECONDS,
             )
         except subprocess.TimeoutExpired:
+            (work_dir / "query_profile.npz").unlink(missing_ok=True)
             raise ScanError(
                 f"The MPI scan exceeded its {MPI_TIMEOUT_SECONDS}s time "
                 "limit and was terminated.")
         wall = time.perf_counter() - t0
+        (work_dir / "query_profile.npz").unlink(missing_ok=True)
 
         (work_dir / "mpirun.stdout.log").write_text(proc.stdout or "",
                                                     encoding="utf-8")
@@ -322,14 +352,16 @@ def _persist_results(conn, scan_id: int, scan_uid: str, username: str,
                       source_name, source_url, post_reference, candidate_path,
                       candidate_sha256, candidate_phash, similarity,
                       hamming_distance, exact_match, qualifies, ground_truth,
-                      computed_by_rank, collected_at)
-                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?)""",
+                      computed_by_rank, collected_at,
+                      match_method, inliers, hash_score)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,?,?,?,?,?)""",
                 (scan_id, m["candidate_id"], m["source_category"],
                  m["source_id"], m["source_name"], m["source_url"],
                  m.get("post_reference"), m["relpath"], m["candidate_sha256"],
                  m["candidate_phash"], m["similarity"], m["hamming_distance"],
                  1 if m["exact_match"] else 0, m.get("ground_truth"),
-                 m.get("computed_by_rank"), m["collected_at"]),
+                 m.get("computed_by_rank"), m["collected_at"],
+                 m.get("match_method"), m.get("inliers"), m.get("hash_score")),
             )
             match_ids.append(cur.lastrowid)
         conn.commit()

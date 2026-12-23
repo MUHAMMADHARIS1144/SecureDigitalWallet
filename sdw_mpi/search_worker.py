@@ -48,10 +48,13 @@ from mpi4py import MPI                                           # noqa: E402
 
 from sdw.fingerprint import (                                    # noqa: E402
     PHASH_BITS, fingerprint_file, hamming_distance, similarity_percent,
+    _fingerprint_from_image,
 )
+from sdw import matching                                         # noqa: E402
 from sdw_mpi.protocol import (                                   # noqa: E402
-    F_EXACT, F_HAMMING, F_INDEX, F_QUALIFIES, F_RANK, F_SECONDS,
-    F_SIMILARITY, F_STATUS, RESULT_WIDTH, STATUS_OK, STATUS_UNREADABLE,
+    F_EXACT, F_HAMMING, F_HASH_SCORE, F_INDEX, F_INLIERS, F_METHOD,
+    F_QUALIFIES, F_RANK, F_SECONDS, F_SIMILARITY, F_STATUS, METHOD_CODES,
+    METHOD_NAMES, RESULT_WIDTH, STATUS_OK, STATUS_UNREADABLE,
     JobSpec, read_job, write_progress,
 )
 
@@ -120,6 +123,26 @@ def _score_candidate(path: Path, query_sha: str, query_phash: int,
     return sim, dist, exact, qualifies, elapsed
 
 
+def _score_candidate_multistage(path: Path, query_sha: str, query_phash: int,
+                                profile: "matching.QueryProfile", threshold: int,
+                                repeat: int):
+    """Decode once, then run the 256-bit hash ensemble and SIFT/RANSAC."""
+    import io
+    from PIL import Image
+
+    t0 = MPI.Wtime()
+    raw = path.read_bytes()
+    for _ in range(max(1, repeat)):
+        with Image.open(io.BytesIO(raw)) as img:
+            img.load()
+            fp = _fingerprint_from_image(img, raw)        # SHA-256 + 64-bit pHash
+            cand = matching.CandidateProfile.from_image(img)
+    exact = fp.sha256 == query_sha
+    dec = matching.decide(profile, cand, exact, hash_threshold=float(threshold))
+    elapsed = MPI.Wtime() - t0
+    return fp, dec, exact, elapsed
+
+
 def run(job: JobSpec, comm: MPI.Comm) -> int:
     rank = comm.Get_rank()
     size = comm.Get_size()
@@ -162,6 +185,27 @@ def run(job: JobSpec, comm: MPI.Comm) -> int:
     query_sha = bytes(query_buf[:_SHA_BYTES]).hex()
     query_phash = int.from_bytes(bytes(query_buf[_SHA_BYTES:]), "big")
 
+    # Multistage matcher: rank 0 reads the query's derived profile (8-orientation
+    # hashes + SIFT descriptors, ~100-300 KB) and broadcasts it as raw bytes:
+    # first the length, then the buffer, both with real MPI_Bcast calls.
+    profile = None
+    t_bcast_profile = 0.0
+    if job.matcher == "multistage":
+        size_buf = np.zeros(1, dtype=np.int64)
+        blob = np.empty(0, dtype=np.uint8)
+        if rank == 0:
+            raw = Path(job.query_profile_path).read_bytes()
+            blob = np.frombuffer(raw, dtype=np.uint8).copy()
+            size_buf[0] = blob.size
+        t_p0 = MPI.Wtime()
+        comm.Bcast([size_buf, MPI.INT64_T], root=0)
+        if rank != 0:
+            blob = np.empty(int(size_buf[0]), dtype=np.uint8)
+        comm.Bcast([blob, MPI.UNSIGNED_CHAR], root=0)
+        t_bcast_profile = MPI.Wtime() - t_p0
+        profile = matching.unpack_query_profile(blob.tobytes())
+        t_bcast += t_bcast_profile
+
     # -------------------------------------------- MPI_Scatterv the indices
     counts, displs = block_partition(n_items, size)
     my_count = int(counts[rank])
@@ -194,10 +238,22 @@ def run(job: JobSpec, comm: MPI.Comm) -> int:
         row[F_INDEX] = float(global_i)
         row[F_RANK] = float(rank)
         try:
-            sim, dist, exact, qualifies, secs = _score_candidate(
-                path, query_sha, query_phash,
-                job.similarity_threshold, max(1, job.work_repeat),
-            )
+            if profile is not None:
+                fp, dec, exact, secs = _score_candidate_multistage(
+                    path, query_sha, query_phash, profile,
+                    job.similarity_threshold, job.work_repeat)
+                sim = dec.score
+                dist = hamming_distance(query_phash, fp.phash)
+                qualifies = dec.qualifies
+                row[F_HASH_SCORE] = dec.hash_score
+                row[F_INLIERS] = float(dec.inliers)
+                row[F_METHOD] = METHOD_CODES[dec.method]
+            else:
+                sim, dist, exact, qualifies, secs = _score_candidate(
+                    path, query_sha, query_phash,
+                    job.similarity_threshold, max(1, job.work_repeat),
+                )
+                row[F_METHOD] = METHOD_CODES["CLASSIC"] if qualifies else 0.0
         except (OSError, ValueError) as exc:
             # A candidate we cannot decode is recorded, not silently dropped:
             # inaccessible items must be reported separately.
@@ -300,7 +356,12 @@ def _write_results(job: JobSpec, manifest: dict, candidates: list[dict],
         if row[F_QUALIFIES] != 1.0:
             continue
         exact = bool(row[F_EXACT] == 1.0)
+        method = METHOD_NAMES.get(float(row[F_METHOD]), "CLASSIC")
+        inliers = int(row[F_INLIERS])
         matches.append({
+            "match_method": method,
+            "inliers": inliers,
+            "hash_score": round(float(row[F_HASH_SCORE]), 4),
             "candidate_id": cand["candidate_id"],
             "source_id": cand["source_id"],
             "source_name": cand["source_name"],
@@ -313,7 +374,9 @@ def _write_results(job: JobSpec, manifest: dict, candidates: list[dict],
             "similarity": round(float(row[F_SIMILARITY]), 4),
             "hamming_distance": int(row[F_HAMMING]),
             "exact_match": exact,
-            "confidence_band": confidence_band(float(row[F_SIMILARITY]), exact),
+            "confidence_band": confidence_band(
+                float(row[F_SIMILARITY]), exact,
+                None if job.matcher != "multistage" else method, inliers),
             "computed_by_rank": int(row[F_RANK]),
             "collected_at": cand["collected_at"],
             "ground_truth": cand.get("ground_truth"),
@@ -358,6 +421,7 @@ def _write_results(job: JobSpec, manifest: dict, candidates: list[dict],
         "mpi_library": MPI.Get_library_version().strip().splitlines()[0].strip().rstrip("\x00"),
         "source_ids": job.source_ids,
         "similarity_threshold": job.similarity_threshold,
+        "matcher": job.matcher,
         "query": {"sha256": job.query_sha256, "phash": job.query_phash_hex},
         "candidates_total": len(candidates),
         "candidates_scanned": scanned,

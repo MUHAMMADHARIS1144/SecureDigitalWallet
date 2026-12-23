@@ -281,6 +281,12 @@ def scan_new():
         corpus=scanmod.corpus_summary(), mpi_ok=scanmod.mpi_available())
 
 
+def _method(row) -> str | None:
+    """Matcher recorded for a stored match (None = legacy 64-bit rule)."""
+    m = row["match_method"]
+    return None if m in (None, "CLASSIC") else m
+
+
 @bp.route("/scan/start", methods=["POST"])
 @login_required
 def scan_start():
@@ -294,6 +300,7 @@ def scan_start():
             ranks=request.form.get("ranks", type=int),
             similarity_threshold=request.form.get("similarity_threshold", type=int),
             deepfake_threshold=request.form.get("deepfake_threshold", type=int),
+            matcher=request.form.get("matcher", "multistage"),
             db_path=current_app.config["DATABASE"])
     except scanmod.ScanError as exc:
         flash(str(exc), "error")
@@ -334,7 +341,8 @@ def scan_view(uid):
     matches = []
     for r in rows:
         d = dict(r)
-        d["band"] = confidence_band(r["similarity"], bool(r["exact_match"]))
+        d["band"] = confidence_band(r["similarity"], bool(r["exact_match"]),
+                                    _method(r), r["inliers"] or 0)
         matches.append(d)
 
     by_cat = {c: 0 for c in CATEGORIES}
@@ -375,7 +383,8 @@ def match_detail(mid):
     return render_template("match_detail.html", m=m, exif=rep.to_dict(False),
                            gps_summary=rep.gps_summary,
                            band=confidence_band(m["similarity"],
-                                                bool(m["exact_match"])))
+                                                bool(m["exact_match"]),
+                                                _method(m), m["inliers"] or 0))
 
 
 @bp.route("/match/<int:mid>/image")

@@ -279,7 +279,14 @@ def test_general_scan_end_to_end(seeded, app):
     assert s["scan_mode"] == "GENERAL" and s["mpi_ranks"] == 2
     assert s["candidates_scanned"] == s["candidates_total"] > 0
     cats = {r["source_category"] for r in c.execute("SELECT source_category FROM matches")}
-    assert cats == {"surface_web", "social_media", "deep_web", "dark_web"}
+    # The multistage matcher no longer pads the result list with chance hash
+    # collisions, so categories appear only where this image really was
+    # re-posted (seed 1 has copies in social media and the dark web, at least).
+    assert {"social_media", "dark_web"} <= cats
+    methods = {r["match_method"] for r in c.execute("SELECT match_method FROM matches")}
+    assert "EXACT" in methods and methods <= {"EXACT", "GEOMETRIC", "HASH"}
+    unrelated = c.execute("SELECT COUNT(*) FROM matches WHERE ground_truth='UNRELATED'").fetchone()[0]
+    assert unrelated <= 2, "multistage precision regression"
     assert c.execute("SELECT COUNT(*) FROM matches WHERE exact_match=1").fetchone()[0] >= 1
     # every match has a deepfake row with a 0-100 score (or explicit UNSUPPORTED)
     for d in c.execute("SELECT * FROM detections"):

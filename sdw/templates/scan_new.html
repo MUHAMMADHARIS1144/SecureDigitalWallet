@@ -23,7 +23,8 @@
 <div class="card"><h2>3 · Parameters</h2><div class="grid g3">
 <div><label for="ranks">MPI ranks</label><select id="ranks" name="ranks">{% for r in rank_choices %}<option value="{{ r }}" {{ 'selected' if r==default_ranks }}>{{ r }}</option>{% endfor %}</select></div>
 <div><label for="similarity_threshold">Similarity threshold (%)</label><input id="similarity_threshold" type="number" name="similarity_threshold" min="0" max="100" value="{{ sim_default }}"></div>
+<div><label for="matcher">Matching method</label><select id="matcher" name="matcher"><option value="multistage" selected>Multi-stage (hash ensemble + feature verification)</option><option value="classic">Classic (64-bit perceptual hash only)</option></select></div>
 <div><label for="deepfake_threshold">Deepfake threshold (%)</label><input id="deepfake_threshold" type="number" name="deepfake_threshold" min="0" max="100" value="{{ df_default }}"></div></div>
-<p class="small muted">Qualifying rule: exact SHA-256 match <b>or</b> perceptual similarity ≥ threshold (project default 60%). This is a project rule, not a validated identity match.</p></div>
+<p class="small muted">Multi-stage rule: exact SHA-256 match <b>or</b> a RANSAC-verified local-feature match (finds crops, flips, rotations, overlays) <b>or</b> two independent 256-bit hashes both ≥ threshold (default 60%, any of 8 flips/rotations). Classic rule: 64-bit hash ≥ threshold. A match is evidence for human review, not an identity claim.</p></div>
 <button class="btn" type="submit" {{ '' if corpus.available and mpi_ok else 'disabled' }}>Start scan</button>
 </form>{% endblock %}

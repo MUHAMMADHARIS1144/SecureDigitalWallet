@@ -202,3 +202,70 @@ def test_bad_job_file_exits_nonzero(tmp_path):
         cwd=ROOT, capture_output=True, text=True, timeout=120,
         env={**__import__("os").environ, "PYTHONPATH": str(ROOT)})
     assert proc.returncode != 0
+
+
+# ----------------------------------------------------------- multistage matcher
+def run_multistage(tmp_path, ranks, seed_index=0, tag="m"):
+    """Same as run_scan but with the multistage matcher and a broadcast profile."""
+    from PIL import Image
+    from sdw import matching
+
+    m = json.loads(CORPUS_MANIFEST.read_text())
+    seed = m["protected_seeds"][seed_index]
+    scope = resolve_scope("GENERAL", None, None)
+    with Image.open(ROOT / seed["path"]) as im:
+        im.load()
+        prof = tmp_path / f"profile{seed_index}.npz"
+        prof.write_bytes(matching.pack_query_profile(matching.QueryProfile.from_image(im)))
+    job = tmp_path / f"job{tag}{ranks}.json"
+    result = tmp_path / f"res{tag}{ranks}.json"
+    write_job(JobSpec(scan_uid="T", query_sha256=seed["sha256"],
+                      query_phash_hex=seed["phash"],
+                      manifest_path=str(CORPUS_MANIFEST),
+                      source_ids=scope["source_ids"], similarity_threshold=60,
+                      result_path=str(result),
+                      progress_dir=str(tmp_path / f"prog{tag}{ranks}"),
+                      matcher="multistage", query_profile_path=str(prof)), job)
+    proc = subprocess.run(
+        ["mpirun", "--allow-run-as-root", "--oversubscribe", "-n", str(ranks),
+         sys.executable, "-m", "sdw_mpi.search_worker", str(job)],
+        cwd=ROOT, capture_output=True, text=True, timeout=600,
+        env={**__import__("os").environ, "PYTHONPATH": str(ROOT)})
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(result.read_text())
+
+
+@pytest.mark.mpi
+def test_multistage_identical_across_rank_counts(tmp_path, corpus):
+    """Profile broadcast + SIFT/RANSAC must not make results rank-dependent."""
+    sets = []
+    for r in (1, 2, 4):
+        res = run_multistage(tmp_path, r)
+        assert res["matcher"] == "multistage"
+        sets.append({(x["candidate_id"], x["similarity"], x["match_method"], x["inliers"])
+                     for x in res["matches"]})
+    assert sets[0] == sets[1] == sets[2] and sets[0]
+
+
+@pytest.mark.mpi
+def test_multistage_finds_exact_first_and_reports_evidence(tmp_path, corpus):
+    res = run_multistage(tmp_path, 2, seed_index=1, tag="e")
+    first = res["matches"][0]
+    assert first["exact_match"] and first["match_method"] == "EXACT"
+    assert first["confidence_band"] == "EXACT"
+    assert all(x["match_method"] in ("EXACT", "GEOMETRIC", "HASH") for x in res["matches"])
+    assert all(x["confidence_band"] in ("EXACT", "STRONG", "MODERATE", "WEAK")
+               for x in res["matches"])
+
+
+@pytest.mark.mpi
+def test_multistage_keeps_true_derivatives_found_by_classic(tmp_path, corpus):
+    """The new matcher must not lose genuine derivatives the classic rule found
+    at >= 75 % (the band where the classic rule had no false positives)."""
+    classic, _, _ = run_scan(tmp_path, 2, seed_index=0, tag="c")
+    multi = run_multistage(tmp_path, 2, seed_index=0, tag="n")
+    strong_classic = {m["candidate_id"] for m in classic["matches"]
+                      if m["similarity"] >= 75.0 and m["ground_truth"] != "UNRELATED"}
+    found = {m["candidate_id"] for m in multi["matches"]}
+    missed = strong_classic - found
+    assert len(missed) <= max(1, len(strong_classic) // 10), missed

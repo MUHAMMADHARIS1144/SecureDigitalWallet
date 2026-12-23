@@ -21,7 +21,8 @@ __all__ = [
     "RESULT_FIELDS",
     "RESULT_WIDTH",
     "F_INDEX", "F_SIMILARITY", "F_HAMMING", "F_EXACT", "F_QUALIFIES",
-    "F_RANK", "F_SECONDS", "F_STATUS",
+    "F_RANK", "F_SECONDS", "F_STATUS", "F_HASH_SCORE", "F_INLIERS", "F_METHOD",
+    "METHOD_CODES", "METHOD_NAMES",
     "STATUS_OK", "STATUS_UNREADABLE",
     "JobSpec",
     "write_job", "read_job",
@@ -41,11 +42,19 @@ RESULT_FIELDS = (
     "rank",              # which MPI rank computed this row
     "seconds",           # wall time this rank spent fingerprinting it
     "status",            # STATUS_OK | STATUS_UNREADABLE
+    "hash_score",        # multistage: min(pHash256, dHash256) similarity
+    "inliers",           # multistage: RANSAC inliers of the best feature pair
+    "method",            # METHOD_CODES: which evidence qualified the match
 )
 RESULT_WIDTH = len(RESULT_FIELDS)
 
 (F_INDEX, F_SIMILARITY, F_HAMMING, F_EXACT,
- F_QUALIFIES, F_RANK, F_SECONDS, F_STATUS) = range(RESULT_WIDTH)
+ F_QUALIFIES, F_RANK, F_SECONDS, F_STATUS,
+ F_HASH_SCORE, F_INLIERS, F_METHOD) = range(RESULT_WIDTH)
+
+#: Evidence that qualified a match (stored as a float code in the result row).
+METHOD_CODES = {"NONE": 0.0, "CLASSIC": 1.0, "EXACT": 2.0, "GEOMETRIC": 3.0, "HASH": 4.0}
+METHOD_NAMES = {v: k for k, v in METHOD_CODES.items()}
 
 STATUS_OK = 0.0
 STATUS_UNREADABLE = 1.0
@@ -72,6 +81,12 @@ class JobSpec:
     #: Repeat the per-candidate fingerprint this many times. Used only by the
     #: benchmark harness to lengthen the compute phase; always 1 in the app.
     work_repeat: int = 1
+    #: "classic" = 64-bit pHash rule only; "multistage" = 256-bit hash
+    #: ensemble + SIFT/RANSAC verification (see sdw/matching.py).
+    matcher: str = "classic"
+    #: .npz written by the web app: the query's multi-orientation hashes and
+    #: feature descriptors (derived data only, never the image itself).
+    query_profile_path: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -130,22 +145,27 @@ def read_progress(progress_dir: str | Path) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # Reporting helper
 # ---------------------------------------------------------------------------
-def confidence_band(similarity: float, exact_match: bool) -> str:
-    """Label a qualifying match by how trustworthy its score is.
+def confidence_band(similarity: float, exact_match: bool,
+                    method: str | None = None, inliers: int = 0) -> str:
+    """Label a qualifying match by how trustworthy its evidence is.
 
-    The project uses a single 60% qualification rule, and this code
-    implements exactly that rule. These bands are an *additional* reporting
-    aid, not a second filter: nothing is discarded because of them.
+    ``method`` is None/"CLASSIC" for the legacy 64-bit rule. A 64-bit hash has
+    a measurable coincidental-collision rate: for two independent balanced
+    64-bit hashes P(similarity >= 60%) = 3.97%, so the 60-75% band is
+    dominated by chance collisions (see docs/BENCHMARKS.md).
 
-    They exist because a 64-bit hash has a measurable coincidental-collision
-    rate. For two independent balanced 64-bit hashes,
-    P(similarity >= 60%) = 3.97%, so the 60-75% band is dominated by chance
-    collisions. Measured on this project's corpus, STRONG and MODERATE bands
-    held 47 of 48 true matches with zero false positives, while every one of
-    the 172 false positives landed in WEAK. See docs/BENCHMARKS.md.
+    For the multistage matcher the band reflects the evidence itself:
+    a geometrically verified match (many keypoints explained by one
+    transform) is STRONG at >= 30 inliers and MODERATE below; a hash-only
+    match uses the 256-bit similarity (>= 85 STRONG, >= 70 MODERATE).
     """
-    if exact_match:
+    if exact_match or method == "EXACT":
         return "EXACT"
+    if method == "GEOMETRIC":
+        return "STRONG" if inliers >= 30 else "MODERATE"
+    if method == "HASH":
+        return ("STRONG" if similarity >= 85.0 else
+                "MODERATE" if similarity >= 70.0 else "WEAK")
     if similarity >= 90.0:
         return "STRONG"
     if similarity >= 75.0:

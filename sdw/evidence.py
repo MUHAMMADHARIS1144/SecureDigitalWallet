@@ -85,6 +85,18 @@ def _kv_table(rows: list[tuple[str, str]], st: dict,
     return t
 
 
+def _evidence_text(m) -> str:
+    method = m["match_method"]
+    if method == "GEOMETRIC":
+        return (f"local-feature match verified by RANSAC "
+                f"({m['inliers']} consistent keypoints)")
+    if method == "HASH":
+        return f"256-bit hash ensemble (similarity {m['hash_score']:.1f}%)"
+    if method == "EXACT":
+        return "byte-identical (SHA-256)"
+    return "64-bit perceptual hash rule"
+
+
 def _esc(value: Any) -> str:
     """Escape for ReportLab's mini-HTML paragraph markup."""
     if value is None:
@@ -311,9 +323,11 @@ def generate_evidence_pdf(conn, scan_id: int, username: str) -> dict[str, Any]:
             st["warn"]))
 
     def _band(m) -> str:
-        return ("EXACT" if m["exact_match"] else
-                "STRONG" if m["similarity"] >= 90 else
-                "MODERATE" if m["similarity"] >= 75 else "WEAK")
+        from sdw_mpi.protocol import confidence_band
+        method = m["match_method"]
+        return confidence_band(m["similarity"], bool(m["exact_match"]),
+                               None if method in (None, "CLASSIC") else method,
+                               m["inliers"] or 0)
 
     has_gps = False
     exif_cache: dict[str, Any] = {}
@@ -328,8 +342,9 @@ def generate_evidence_pdf(conn, scan_id: int, username: str) -> dict[str, Any]:
         story.append(Paragraph(
             f"<b>Overview.</b> {len(matches)} item(s) qualified under the "
             f"{scan['similarity_threshold']}% rule: {counts['EXACT']} exact, "
-            f"{counts['STRONG']} strong (&ge;90%), {counts['MODERATE']} "
-            f"moderate (75-90%), {counts['WEAK']} weak (&lt;75%).", st["body"]))
+            f"{counts['STRONG']} strong, {counts['MODERATE']} moderate, "
+            f"{counts['WEAK']} weak. Bands reflect the evidence: byte-identical, "
+            f"geometrically verified feature match, or hash similarity.", st["body"]))
         story.append(Paragraph(
             "<b>Read the weak band with care.</b> For a 64-bit perceptual "
             "hash, two unrelated images reach 60% similarity by chance about "
@@ -408,6 +423,7 @@ def generate_evidence_pdf(conn, scan_id: int, username: str) -> dict[str, Any]:
             ("Similarity", f"<b>{m['similarity']:.2f}%</b> "
                            f"(Hamming {m['hamming_distance']}/64, "
                            f"confidence band <b>{band}</b>)"),
+            ("Matched by", _esc(_evidence_text(m))),
             ("Exact SHA-256 match", "<b>YES</b>" if m["exact_match"] else "no"),
             ("Evidence hash (SHA-256)",
              f"<font face='Courier' size='6.5'>{_esc(m['candidate_sha256'])}</font>"),

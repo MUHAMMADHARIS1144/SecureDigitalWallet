@@ -23,7 +23,7 @@ cybercrime-reporting agency.
 |---|---|
 | Accounts | Registration and login, scrypt password hashes, CSRF protection, login lockout, per-user isolation |
 | Photo vault | Uploads validated by decoding the content, Fernet-encrypted originals and thumbnails, on-demand integrity verification, permanent delete |
-| Fingerprints | SHA-256 for exact identity; 64-bit DCT perceptual hash for near-duplicates; `similarity = 100 x (1 - Hamming / 64)` |
+| Fingerprints | SHA-256 for exact identity; **multi-stage matcher** by default (two 256-bit hashes checked under 8 flips/rotations, then SIFT keypoints verified with RANSAC); the original 64-bit DCT pHash rule (`similarity = 100 x (1 - Hamming / 64)`) remains selectable as "classic" |
 | Scans | **General** (all sources) and **Custom** (chosen categories or sources) over surface web, social media, deep web and dark web; offline or restricted sources are reported, never silently skipped |
 | MPI search | mpi4py `Bcast`, `Scatterv`, `Gatherv`, point-to-point rank statistics, `MPI_Wtime`; a candidate qualifies on an exact SHA-256 match **or** similarity >= 60 % |
 | Deepfake detection | Four custom CUDA kernels (Numba) with hand-written CUDA C counterparts, explicit host/device transfers and synchronisation, a CNN classifier, and a labelled NumPy CPU fallback |

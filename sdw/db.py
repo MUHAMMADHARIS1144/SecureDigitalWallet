@@ -97,6 +97,9 @@ CREATE TABLE IF NOT EXISTS matches (
     ground_truth        TEXT,                  -- corpus label, for FP/FN scoring
     computed_by_rank    INTEGER,
     collected_at        TEXT    NOT NULL,
+    match_method        TEXT,                  -- CLASSIC|EXACT|GEOMETRIC|HASH
+    inliers             INTEGER,               -- RANSAC inliers (multistage)
+    hash_score          REAL,                  -- 256-bit hash similarity
     UNIQUE(scan_id, candidate_id)
 );
 CREATE INDEX IF NOT EXISTS idx_matches_scan ON matches(scan_id);
@@ -186,6 +189,12 @@ def init_db(conn: sqlite3.Connection | None = None) -> None:
     conn = conn or connect()
     try:
         conn.executescript(SCHEMA)
+        # Databases created before the multistage matcher lack three columns.
+        have = {r[1] for r in conn.execute("PRAGMA table_info(matches)")}
+        for col, ddl in (("match_method", "TEXT"), ("inliers", "INTEGER"),
+                         ("hash_score", "REAL")):
+            if col not in have:
+                conn.execute(f"ALTER TABLE matches ADD COLUMN {col} {ddl}")
         conn.commit()
         from sdw.audit import ensure_genesis
 
