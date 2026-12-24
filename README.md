@@ -37,6 +37,10 @@ cybercrime-reporting agency.
 
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+## Live scanning
+
+Besides the offline corpus, the app can run **live scans** against real public sources (Wikimedia Commons, Flickr, Unsplash, URLs you supply, and TinEye / Google reverse image search with your own API keys). See [docs/LIVE_SCANNING.md](docs/LIVE_SCANNING.md).
+
 ## Quick start
 
 Requires Python 3.11+ and an MPI implementation (Open MPI shown).

@@ -9,7 +9,22 @@
 <label for="image_uid">Image to protect</label>
 <select id="image_uid" name="image_uid">{% for im in images %}<option value="{{ im['image_uid'] }}" {{ 'selected' if im['image_uid']==selected }}>{{ im['original_name'] }} — {{ im['image_uid'] }}</option>{% endfor %}</select></div>
 
-<div class="card"><h2>2 · Scope</h2>
+<div class="card"><h2>2 · Where to search</h2>
+<div class="modes">
+<label class="mode"><input type="radio" name="scan_type" value="corpus" checked><b>Corpus scan</b><br><span class="small muted">Offline authorized corpus (SIMULATED sources). Always available.</span></label>
+<label class="mode"><input type="radio" name="scan_type" value="live"><b>Live scan</b><br><span class="small muted">Fetch real images from public sources you choose (LIVE). Needs internet access.</span></label></div>
+<div id="live-panel" hidden>
+<p class="small muted">Live scans query public APIs and pages only. There is no dark-web or Tor access and no private-profile scraping. Downloaded images are kept under <code>instance/live</code> (not in git).</p>
+{% for s in live_sources %}<label class="src {{ '' if s.configured else 'off' }}"><input type="checkbox" name="live_sources" value="{{ s.source_id }}" {{ '' if s.configured else 'disabled' }}>
+<span><b>{{ s.name }}</b> {% if not s.configured %}<span class="badge b-warn">needs {{ s.needs }}</span>{% else %}<span class="badge b-ok">ready</span>{% endif %}<br><span class="small muted">{{ s.label }}</span></span></label>{% endfor %}
+<div class="grid g3">
+<div><label for="keywords">Search keywords (comma or line separated)</label><textarea id="keywords" name="keywords" rows="2" placeholder="e.g. portrait, beach sunset"></textarea></div>
+<div><label for="page_urls">Page or image URLs to check</label><textarea id="page_urls" name="page_urls" rows="2" placeholder="https://example.com/gallery"></textarea></div>
+<div><label for="public_image_url">Public URL of your image (SerpApi only)</label><input id="public_image_url" name="public_image_url" type="url" placeholder="https://..."><label for="max_candidates">Max images to download</label><input id="max_candidates" name="max_candidates" type="number" min="1" max="200" value="60"></div></div>
+<label class="src"><input type="checkbox" name="tineye_consent"><span>I consent to uploading this image to TinEye for this scan (required only if TinEye is selected). Your private image is never sent anywhere else.</span></label>
+</div></div>
+
+<div class="card" id="scope-card"><h2>3 · Corpus scope</h2>
 <div class="modes">
 <label class="mode"><input type="radio" name="mode" value="GENERAL" checked><b>General Scan</b><br><span class="small muted">Default broad scan: all four categories — surface web, social media, deep web, dark web.</span></label>
 <label class="mode"><input type="radio" name="mode" value="CUSTOM"><b>Custom Scan</b><br><span class="small muted">Restrict MPI workers to the platforms, repositories or sites you choose.</span></label></div>
@@ -20,11 +35,11 @@
 <span><b>{{ s.name }}</b> {% if not s.is_available %}<span class="badge b-warn">{{ s.availability }}</span>{% endif %}<br><span class="small muted">{{ s.note }}</span></span></label>{% endfor %}</div>{% endfor %}
 </div></div>
 
-<div class="card"><h2>3 · Parameters</h2><div class="grid g3">
+<div class="card"><h2>4 · Parameters</h2><div class="grid g3">
 <div><label for="ranks">MPI ranks</label><select id="ranks" name="ranks">{% for r in rank_choices %}<option value="{{ r }}" {{ 'selected' if r==default_ranks }}>{{ r }}</option>{% endfor %}</select></div>
 <div><label for="similarity_threshold">Similarity threshold (%)</label><input id="similarity_threshold" type="number" name="similarity_threshold" min="0" max="100" value="{{ sim_default }}"></div>
 <div><label for="matcher">Matching method</label><select id="matcher" name="matcher"><option value="multistage" selected>Multi-stage (hash ensemble + feature verification)</option><option value="classic">Classic (64-bit perceptual hash only)</option></select></div>
 <div><label for="deepfake_threshold">Deepfake threshold (%)</label><input id="deepfake_threshold" type="number" name="deepfake_threshold" min="0" max="100" value="{{ df_default }}"></div></div>
 <p class="small muted">Multi-stage rule: exact SHA-256 match <b>or</b> a RANSAC-verified local-feature match (finds crops, flips, rotations, overlays) <b>or</b> two independent 256-bit hashes both ≥ threshold (default 60%, any of 8 flips/rotations). Classic rule: 64-bit hash ≥ threshold. A match is evidence for human review, not an identity claim.</p></div>
-<button class="btn" type="submit" {{ '' if corpus.available and mpi_ok else 'disabled' }}>Start scan</button>
+<button class="btn" type="submit" {{ '' if mpi_ok else 'disabled' }}>Start scan</button>
 </form>{% endblock %}

@@ -13,6 +13,7 @@ from PIL import Image
 
 from sdw import audit, scan as scanmod
 from sdw.auth import login_required
+from sdw.live import resolve_candidate
 from sdw.config import (BENCH_RESULTS_DIR, CORPUS_MANIFEST, DEEPFAKE_THRESHOLD,
                         MODEL_PROVENANCE_PATH, MPI_RANKS, REPORT_DIR,
                         SIMILARITY_THRESHOLD, THUMB_DIR, VAULT_DIR)
@@ -88,7 +89,8 @@ def dashboard():
         "ORDER BY s.id DESC LIMIT 8", (g.user["id"],)).fetchall()
     return render_template(
         "dashboard.html", images=images, scans=scans,
-        corpus=scanmod.corpus_summary(), mpi_ok=scanmod.mpi_available())
+        corpus=scanmod.corpus_summary(), mpi_ok=scanmod.mpi_available(),
+        live_sources=livemod_status())
 
 
 # ---------------------------------------------------------------------------
@@ -278,7 +280,13 @@ def scan_new():
         labels=CATEGORY_LABELS, rank_choices=RANK_CHOICES,
         default_ranks=MPI_RANKS if MPI_RANKS in RANK_CHOICES else 4,
         sim_default=SIMILARITY_THRESHOLD, df_default=DEEPFAKE_THRESHOLD,
-        corpus=scanmod.corpus_summary(), mpi_ok=scanmod.mpi_available())
+        corpus=scanmod.corpus_summary(), mpi_ok=scanmod.mpi_available(),
+        live_sources=livemod_status())
+
+
+def livemod_status():
+    from sdw import live as livemod
+    return livemod.source_status()
 
 
 def _method(row) -> str | None:
@@ -292,6 +300,20 @@ def _method(row) -> str | None:
 def scan_start():
     img = _own_image(request.form.get("image_uid", ""))
     mode = request.form.get("mode", "GENERAL")
+    live_request = None
+    if request.form.get("scan_type") == "live":
+        from sdw import live as livemod
+        try:
+            live_request = livemod.parse_request(
+                request.form.getlist("live_sources"),
+                request.form.get("keywords", ""), request.form.get("page_urls", ""),
+                request.form.get("public_image_url", ""),
+                request.form.get("tineye_consent") == "on",
+                request.form.get("max_candidates", type=int))
+        except livemod.LiveError as exc:
+            flash(str(exc), "error")
+            return redirect(url_for("views.scan_new", image=img["image_uid"]))
+        mode = "LIVE"
     try:
         result = scanmod.start_scan(
             g.user["id"], g.user["username"], img, mode,
@@ -301,6 +323,7 @@ def scan_start():
             similarity_threshold=request.form.get("similarity_threshold", type=int),
             deepfake_threshold=request.form.get("deepfake_threshold", type=int),
             matcher=request.form.get("matcher", "multistage"),
+            live_request=live_request,
             db_path=current_app.config["DATABASE"])
     except scanmod.ScanError as exc:
         flash(str(exc), "error")
@@ -379,7 +402,7 @@ def match_detail(mid):
     if m is None:
         abort(404, description="Match not found.")
     from sdw.exif_forensics import extract_exif
-    rep = extract_exif(CORPUS_MANIFEST.parent / "data" / m["candidate_path"])
+    rep = extract_exif(resolve_candidate(m["candidate_path"]))
     return render_template("match_detail.html", m=m, exif=rep.to_dict(False),
                            gps_summary=rep.gps_summary,
                            band=confidence_band(m["similarity"],
@@ -395,9 +418,11 @@ def match_image(mid):
         "WHERE m.id=? AND s.owner_id=?", (mid, g.user["id"])).fetchone()
     if row is None:
         abort(404)
-    root = (CORPUS_MANIFEST.parent / "data").resolve()
-    path = (root / row["candidate_path"]).resolve()
-    if root not in path.parents or not path.is_file():   # path traversal guard
+    try:
+        path = resolve_candidate(row["candidate_path"])   # traversal-guarded
+    except ValueError:
+        abort(404)
+    if not path.is_file():
         abort(404)
     return send_file(path)
 

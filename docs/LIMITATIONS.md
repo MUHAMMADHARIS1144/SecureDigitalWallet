@@ -72,3 +72,10 @@ See [MATCHING.md](MATCHING.md). The multi-stage matcher is far more precise than
 the 64-bit rule and finds flipped, rotated and cropped copies, but its
 thresholds were tuned on the evaluation data, the natural-photo evaluation is
 small, and heavily edited or regenerated copies are not detected.
+
+## Live scanning
+
+See [LIVE_SCANNING.md](LIVE_SCANNING.md). Only public sources are searched; there is no dark-web
+or Tor access and no scraping of platforms that forbid it. Flickr, Unsplash, SerpApi and TinEye
+connectors are covered by mocked-response tests only; Wikimedia and the page fetcher were
+verified against the real internet.

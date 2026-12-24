@@ -20,6 +20,7 @@ mpi4py==4.1.2
 # Imaging / fingerprinting
 opencv-python-headless==5.1.0
 pillow==13.0.0.post1
+requests==2.34.2
 numpy==2.5.3
 scipy==1.18.1
 piexif==1.1.3

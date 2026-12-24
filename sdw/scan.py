@@ -105,12 +105,13 @@ def start_scan(user_id: int, username: str, image_row: Any,
                similarity_threshold: int | None = None,
                deepfake_threshold: int | None = None,
                matcher: str = "multistage",
+               live_request: Any = None,
                db_path: str | None = None) -> dict[str, Any]:
     """Validate scope, create the scan row and launch MPI in the background.
 
     Returns the scan descriptor immediately; poll :func:`scan_progress`.
     """
-    if not corpus_available():
+    if live_request is None and not corpus_available():
         raise ScanError(
             "The authorized candidate corpus has not been built yet. Run:\n"
             "    python manage.py build-corpus"
@@ -122,10 +123,31 @@ def start_scan(user_id: int, username: str, image_row: Any,
             "'sudo apt-get install -y openmpi-bin libopenmpi-dev')."
         )
 
-    try:
-        scope = resolve_scope(mode, categories, source_ids)
-    except ScopeError as exc:
-        raise ScanError(str(exc)) from exc
+    if live_request is not None:
+        from sdw import live as livemod
+        scope = {
+            "mode": "LIVE",
+            "categories": sorted({livemod.SOURCE_DEFS[x]["category"]
+                                  for x in live_request.sources}),
+            "source_ids": list(live_request.sources),
+            "unavailable": [], "simulated": False, "live": True,
+            "sources": [{"name": livemod.SOURCE_DEFS[x]["name"],
+                         "category_label": "live public source"}
+                        for x in live_request.sources],
+            "queries": {"keywords": live_request.keywords,
+                        "page_urls": live_request.page_urls,
+                        "max_candidates": live_request.max_candidates},
+            "coverage_label": (
+                "LIVE scan: real public sources were queried at scan time. "
+                "Only the sources and queries above were searched; no dark web, "
+                "no private profiles. A no-match result does not prove the image "
+                "appears nowhere."),
+        }
+    else:
+        try:
+            scope = resolve_scope(mode, categories, source_ids)
+        except ScopeError as exc:
+            raise ScanError(str(exc)) from exc
 
     ranks = int(ranks or MPI_RANKS)
     if ranks < 1 or ranks > 64:
@@ -171,7 +193,7 @@ def start_scan(user_id: int, username: str, image_row: Any,
     else:
         matcher = "classic"
 
-    write_job(JobSpec(
+    job_spec = JobSpec(
         scan_uid=scan_uid,
         query_sha256=image_row["sha256"],
         query_phash_hex=image_row["phash"],
@@ -183,7 +205,14 @@ def start_scan(user_id: int, username: str, image_row: Any,
         scan_mode=scope["mode"],
         matcher=matcher,
         query_profile_path=profile_path,
-    ), job_file)
+    )
+    live_query_bytes = None
+    if live_request is None:
+        write_job(job_spec, job_file)
+    elif "live_tineye" in live_request.sources:
+        from sdw.security import decrypt_from_vault
+        from sdw.config import VAULT_DIR
+        live_query_bytes = decrypt_from_vault(VAULT_DIR / image_row["vault_object"])
 
     conn = connect(db_path)
     try:
@@ -212,6 +241,14 @@ def start_scan(user_id: int, username: str, image_row: Any,
                                 "mpi_ranks": ranks,
                                 "similarity_threshold": sim_thr,
                                 "matcher": matcher,
+                                "live": live_request is not None,
+                                "live_sources": (list(live_request.sources)
+                                                 if live_request else None),
+                                "live_keywords": (live_request.keywords
+                                                  if live_request else None),
+                                "tineye_upload_consented": bool(
+                                    live_request and live_request.tineye_consent
+                                    and "live_tineye" in live_request.sources),
                             })
     finally:
         conn.close()
@@ -226,7 +263,8 @@ def start_scan(user_id: int, username: str, image_row: Any,
     thread = threading.Thread(
         target=_run_scan_thread,
         args=(scan_uid, scan_id, user_id, username, ranks, job_file,
-              result_file, work_dir, df_thr, db_path),
+              result_file, work_dir, df_thr, db_path,
+              live_request, job_spec, live_query_bytes),
         name=f"scan-{scan_uid}", daemon=True,
     )
     thread.start()
@@ -255,6 +293,7 @@ def scan_progress(scan_uid: str) -> dict[str, Any]:
         "mpi_ranks": live["ranks"],
         "elapsed_s": round(time.monotonic() - live["started_monotonic"], 1),
         "error": live.get("error"),
+        "phase": live.get("phase"),
         "matches_found": live.get("matches_found"),
         "scope": live.get("scope"),
     }
@@ -265,12 +304,39 @@ def scan_progress(scan_uid: str) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 def _run_scan_thread(scan_uid: str, scan_id: int, user_id: int, username: str,
                      ranks: int, job_file: Path, result_file: Path,
-                     work_dir: Path, df_thr: int, db_path: str | None) -> None:
+                     work_dir: Path, df_thr: int, db_path: str | None,
+                     live_request: Any = None, job_spec: Any = None,
+                     live_query_bytes: bytes | None = None) -> None:
     live = _LIVE[scan_uid]
     conn = connect(db_path)
     try:
         conn.execute("UPDATE scans SET status='RUNNING' WHERE id=?", (scan_id,))
         conn.commit()
+
+        if live_request is not None:
+            from dataclasses import replace
+            from sdw import live as livemod
+            from sdw_mpi.protocol import write_job
+            live["phase"] = "fetching live sources"
+            remotes, report = livemod.collect(live_request, live_query_bytes)
+            live_query_bytes = None
+            live["phase"] = "downloading candidate images"
+            manifest = livemod.build_manifest(
+                scan_uid, remotes, report, live_request.max_candidates)
+            failed = [{
+                "source_id": r["source_id"], "name": r["name"],
+                "category_label": "Live connector", "availability": "FAILED",
+                "reason": r["error"]} for r in report if r["status"] == "FAILED"]
+            conn.execute("UPDATE scans SET sources_unavailable=? WHERE id=?",
+                         (json.dumps(failed), scan_id))
+            conn.commit()
+            if not manifest["candidates"]:
+                detail = "; ".join(f"{r['name']}: {r['error'] or 'no results'}"
+                                   for r in report)
+                raise ScanError("No candidate images could be retrieved from the "
+                                f"live sources. {detail}")
+            write_job(replace(job_spec, manifest_path=manifest["_path"]), job_file)
+            live["phase"] = "matching with MPI"
 
         cmd = mpirun_command(ranks, job_file)
         env = dict(os.environ)
@@ -341,7 +407,7 @@ def _persist_results(conn, scan_id: int, scan_uid: str, username: str,
     from sdw_mpi.protocol import confidence_band                 # noqa: F401
 
     matches = result.get("matches", [])
-    corpus_root = CORPUS_MANIFEST.parent / "data"
+    from sdw.live import resolve_candidate
 
     with _LOCK:
         match_ids: list[int] = []
@@ -373,7 +439,7 @@ def _persist_results(conn, scan_id: int, scan_uid: str, username: str,
                 from sdw_cuda.detector import DeepfakeDetector, DetectorUnavailable
 
                 detector = DeepfakeDetector(threshold=df_thr)
-                paths = [corpus_root / m["relpath"] for m in matches]
+                paths = [resolve_candidate(m["relpath"]) for m in matches]
                 dets = detector.analyse_paths(paths)
                 detection_summary["backend"] = detector.compute_backend
                 detection_summary["analysed"] = len(dets)
@@ -402,7 +468,7 @@ def _persist_results(conn, scan_id: int, scan_uid: str, username: str,
         exif_written = 0
         for mid, m in zip(match_ids, matches):
             try:
-                rep = extract_exif(corpus_root / m["relpath"])
+                rep = extract_exif(resolve_candidate(m["relpath"]))
             except Exception:                      # pragma: no cover
                 continue
             conn.execute(

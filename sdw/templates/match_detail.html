@@ -10,6 +10,7 @@
 <dt>Matched by</dt><dd>{% if m['match_method']=='GEOMETRIC' %}Local features verified by RANSAC — <b>{{ m['inliers'] }}</b> keypoints agree on one transform{% elif m['match_method']=='HASH' %}Two 256-bit hashes agree ({{ '%.1f'|format(m['hash_score']) }}%){% elif m['match_method']=='EXACT' %}Byte-identical{% else %}64-bit perceptual hash rule{% endif %}</dd>
 <dt>Exact SHA-256</dt><dd>{{ 'YES — byte-identical' if m['exact_match'] else 'no' }}</dd>
 <dt>Source</dt><dd>{{ m['source_name'] }}<br><span class="muted small">{{ m['source_category'] }}</span></dd>
+<dt>Provenance</dt><dd>{% if m['source_id'].startswith('live_') %}<span class="badge b-ok">LIVE</span> downloaded from the internet at scan time{% else %}<span class="badge b-warn">SIMULATED</span> offline corpus{% endif %}</dd>
 <dt>URL / dataset ID</dt><dd class="mono small">{{ m['source_url'] }}</dd><dt>Post reference</dt><dd class="mono small">{{ m['post_reference'] }}</dd>
 <dt>Collected</dt><dd>{{ m['collected_at'] }}</dd><dt>Computed by rank</dt><dd>{{ m['computed_by_rank'] }}</dd>
 <dt>Candidate SHA-256</dt><dd class="hash">{{ m['candidate_sha256'] }}</dd><dt>Candidate pHash</dt><dd class="hash">{{ m['candidate_phash'] }}</dd>

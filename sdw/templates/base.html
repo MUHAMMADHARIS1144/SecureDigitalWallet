@@ -28,7 +28,7 @@
     <a class="btn sm" href="{{ url_for('auth.register') }}">Create account</a></div>
   {% endif %}
 </div></header>
-<div class="sim-banner"><b>Simulated coverage:</b> searches run against an offline authorized corpus of synthetic images. No live web, social-media or Tor access. Not exhaustive.</div>
+<div class="sim-banner"><b>Coverage:</b> <i>Corpus</i> scans search an offline authorized corpus of synthetic images (SIMULATED). <i>Live</i> scans fetch real public sources you choose (LIVE). There is never any dark-web or Tor access. Coverage is never exhaustive.</div>
 <main>
   {% with msgs = get_flashed_messages(with_categories=true) %}
     {% for cat, msg in msgs %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}

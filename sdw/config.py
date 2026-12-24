@@ -21,6 +21,7 @@ VAULT_DIR = INSTANCE_DIR / "vault"          # encrypted originals
 THUMB_DIR = INSTANCE_DIR / "thumbs"         # small non-sensitive previews
 REPORT_DIR = INSTANCE_DIR / "reports"       # generated evidence PDFs
 SCAN_DIR = INSTANCE_DIR / "scans"           # MPI job specs / status / results
+LIVE_DIR = INSTANCE_DIR / "live"            # images fetched by live scans (third-party content)
 DB_PATH = INSTANCE_DIR / "securewallet.db"
 MODEL_DIR = BASE_DIR / "models"
 CORPUS_DIR = BASE_DIR / "corpus"
@@ -28,7 +29,8 @@ CORPUS_DATA_DIR = CORPUS_DIR / "data"
 CORPUS_MANIFEST = CORPUS_DIR / "manifest.json"
 BENCH_RESULTS_DIR = BASE_DIR / "benchmarks" / "results"
 
-for _d in (INSTANCE_DIR, VAULT_DIR, THUMB_DIR, REPORT_DIR, SCAN_DIR, MODEL_DIR):
+for _d in (INSTANCE_DIR, VAULT_DIR, THUMB_DIR, REPORT_DIR, SCAN_DIR, LIVE_DIR,
+           MODEL_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
 

@@ -24,6 +24,7 @@ from reportlab.platypus import (
 )
 
 from sdw import audit
+from sdw.live import resolve_candidate
 from sdw.config import (
     CORPUS_MANIFEST, NCCIA_AGENCY_NAME, NCCIA_PORTAL_URL, REPORT_DIR,
 )
@@ -183,12 +184,22 @@ def generate_evidence_pdf(conn, scan_id: int, username: str) -> dict[str, Any]:
         f"SecureDigitalWallet &middot; prepared for voluntary submission to "
         f"{_esc(NCCIA_AGENCY_NAME)}", st["sub"]))
 
-    story.append(Paragraph(
-        "<b>SIMULATED DEMONSTRATION PACKAGE.</b> This document was produced "
-        "by a demonstration build of SecureDigitalWallet. The search ran entirely against an "
-        "offline corpus of synthetic images. No live web crawl, no "
-        "social-media API call and no Tor access took place, and nothing in "
-        "this package has been transmitted to any agency.", st["warn"]))
+    _is_live = json.loads(scan["scope_json"] or "{}").get("live")
+    if _is_live:
+        story.append(Paragraph(
+            "<b>LIVE SCAN DATA, SIMULATED HANDOFF.</b> The candidate images in "
+            "this package were retrieved from the public internet sources listed "
+            "below at scan time. Only those sources and queries were searched "
+            "(no dark web, no private profiles), so coverage is partial. The "
+            "agency handoff is a demonstration and nothing in this package has "
+            "been transmitted to any agency.", st["warn"]))
+    else:
+        story.append(Paragraph(
+            "<b>SIMULATED DEMONSTRATION PACKAGE.</b> This document was produced "
+            "by a demonstration build of SecureDigitalWallet. The search ran entirely against an "
+            "offline corpus of synthetic images. No live web crawl, no "
+            "social-media API call and no Tor access took place, and nothing in "
+            "this package has been transmitted to any agency.", st["warn"]))
 
     story.append(Paragraph("1. Package identification", st["h1"]))
     story.append(_kv_table([
@@ -332,7 +343,7 @@ def generate_evidence_pdf(conn, scan_id: int, username: str) -> dict[str, Any]:
     has_gps = False
     exif_cache: dict[str, Any] = {}
     for m in matches:                          # EXIF is extracted for EVERY match
-        rep = extract_exif(corpus_root / m["candidate_path"])
+        rep = extract_exif(resolve_candidate(m["candidate_path"]))
         exif_cache[m["candidate_id"]] = rep
         has_gps = has_gps or rep.gps_present
 
@@ -408,7 +419,7 @@ def generate_evidence_pdf(conn, scan_id: int, username: str) -> dict[str, Any]:
         block: list[Any] = [Paragraph(
             f"5.{i} {_esc(m['candidate_id'])} "
             f"&mdash; {_esc(m['source_category'])}", st["h2"])]
-        cand_path = corpus_root / m["candidate_path"]
+        cand_path = resolve_candidate(m["candidate_path"])
         img_flowable = _thumb(cand_path, 52 * mm, 40 * mm)
         band = _band(m)
         like = (f"{m['likelihood']:.1f}%" if m["likelihood"] is not None
@@ -475,7 +486,7 @@ def generate_evidence_pdf(conn, scan_id: int, username: str) -> dict[str, Any]:
                   "Metadata"]]
         for m in weak:
             rep = exif_cache[m["candidate_id"]]
-            th = _thumb(corpus_root / m["candidate_path"], 20 * mm, 16 * mm)
+            th = _thumb(resolve_candidate(m["candidate_path"]), 20 * mm, 16 * mm)
             gps = ""
             if rep.gps_present:
                 gps = (f"<br/><b>GPS (sensitive):</b> {_esc(rep.gps_latitude)}, "

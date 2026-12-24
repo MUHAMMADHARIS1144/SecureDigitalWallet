@@ -35,6 +35,23 @@
   modeInputs.forEach(function (i) { i.addEventListener("change", syncMode); });
   syncMode();
 
+  // Corpus vs live scan: show only the relevant source panel.
+  var typeInputs = document.querySelectorAll("input[name=scan_type]");
+  var livePanel = document.getElementById("live-panel");
+  var scopeCard = document.getElementById("scope-card");
+  function syncType() {
+    var t = document.querySelector("input[name=scan_type]:checked");
+    var live = t && t.value === "live";
+    if (livePanel) livePanel.hidden = !live;
+    if (scopeCard) scopeCard.hidden = !!live;
+    document.querySelectorAll(".mode").forEach(function (m) {
+      var inp = m.querySelector("input");
+      if (inp && inp.name === "scan_type") m.classList.toggle("sel", inp.checked);
+    });
+  }
+  typeInputs.forEach(function (i) { i.addEventListener("change", syncType); });
+  syncType();
+
   document.querySelectorAll("[data-cat-toggle]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       var cat = btn.dataset.catToggle;
@@ -58,7 +75,8 @@
       var pct = d.percent || 0;
       bar.style.width = pct + "%";
       txt.textContent = (d.done || 0) + " / " + (d.total || 0) +
-        " candidates  -  " + pct.toFixed(1) + "%  -  " + (d.elapsed_s || 0) + " s";
+        " candidates  -  " + pct.toFixed(1) + "%  -  " + (d.elapsed_s || 0) + " s" +
+        (d.phase && !d.total ? "  -  " + d.phase : "");
       if (d.ranks && d.ranks.length) {
         ranksEl.innerHTML = "";
         d.ranks.forEach(function (r) {
